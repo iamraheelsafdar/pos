@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Shop extends Model
@@ -29,92 +31,146 @@ class Shop extends Model
         'deleted_at' => 'datetime',
     ];
 
-    public function organizer()
+    /**
+     * @return BelongsTo
+     */
+    public function organizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'organizer_id');
     }
 
-    public function users()
+    /**
+     * @return HasMany
+     */
+    public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
-    public function categories()
+    /**
+     * @return HasMany
+     */
+    public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
     }
 
-    public function items()
+    /**
+     * @return HasMany
+     */
+    public function items(): HasMany
     {
         return $this->hasMany(Item::class);
     }
 
-    public function orders()
+    /**
+     * @return HasMany
+     */
+    public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
     }
 
-    public function inventoryItems()
+    /**
+     * @return HasMany
+     */
+    public function inventoryItems(): HasMany
     {
         return $this->hasMany(InventoryItem::class);
     }
 
-    public function staff()
+    /**
+     * @return HasMany
+     */
+    public function staff(): HasMany
     {
         return $this->hasMany(Staff::class);
     }
 
-    public function salaries()
+    /**
+     * @return HasMany
+     */
+    public function salaries(): HasMany
     {
         return $this->hasMany(Salary::class);
     }
 
-    public function expenses()
+    /**
+     * @return HasMany
+     */
+    public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
     }
 
-    public function activityLogs()
+    /**
+     * @return HasMany
+     */
+    public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
     }
 
-    public function customers()
+    /**
+     * @return HasMany
+     */
+    public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);
     }
 
-    public function tables()
+    /**
+     * @return HasMany
+     */
+    public function tables(): HasMany
     {
         return $this->hasMany(Table::class);
     }
 
-    public function suppliers()
+    /**
+     * @return HasMany
+     */
+    public function suppliers(): HasMany
     {
         return $this->hasMany(Supplier::class);
     }
 
-    public function shifts()
+    /**
+     * @return HasMany
+     */
+    public function shifts(): HasMany
     {
         return $this->hasMany(Shift::class);
     }
 
-    public function discounts()
+    /**
+     * @return HasMany
+     */
+    public function discounts(): HasMany
     {
         return $this->hasMany(Discount::class);
     }
 
-    public function payments()
+    /**
+     * @return HasMany
+     */
+    public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
-    public function receipts()
+    /**
+     * @return HasMany
+     */
+    public function receipts(): HasMany
     {
         return $this->hasMany(Receipt::class);
     }
 
-    public function stockAdjustments()
+    /**
+     * @return HasMany
+     */
+    public function stockAdjustments(): HasMany
     {
         return $this->hasMany(StockAdjustment::class);
     }

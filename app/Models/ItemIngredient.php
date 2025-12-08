@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ItemIngredient extends Model
 {
@@ -25,12 +26,18 @@ class ItemIngredient extends Model
         'updated_at' => 'datetime',
     ];
 
-    public function item()
+    /**
+     * @return BelongsTo
+     */
+    public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
     }
 
-    public function inventoryItem()
+    /**
+     * @return BelongsTo
+     */
+    public function inventoryItem(): BelongsTo
     {
         return $this->belongsTo(InventoryItem::class);
     }

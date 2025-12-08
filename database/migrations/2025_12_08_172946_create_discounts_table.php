@@ -30,6 +30,13 @@ class CreateDiscountsTable extends Migration
             $table->timestamps();
             $table->softDeletes();
         });
+
+        // Add foreign keys to orders table after discounts table is created
+        Schema::table('orders', function (Blueprint $table) {
+            $table->foreign('customer_id')->references('id')->on('customers')->onDelete('set null');
+            $table->foreign('table_id')->references('id')->on('tables')->onDelete('set null');
+            $table->foreign('discount_id')->references('id')->on('discounts')->onDelete('set null');
+        });
     }
 
     /**
@@ -39,6 +46,11 @@ class CreateDiscountsTable extends Migration
      */
     public function down()
     {
+        Schema::table('orders', function (Blueprint $table) {
+            $table->dropForeign(['customer_id']);
+            $table->dropForeign(['table_id']);
+            $table->dropForeign(['discount_id']);
+        });
         Schema::dropIfExists('discounts');
     }
 }

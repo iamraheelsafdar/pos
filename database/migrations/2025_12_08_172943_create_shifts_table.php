@@ -30,11 +30,8 @@ class CreateShiftsTable extends Migration
             $table->timestamps();
         });
 
-        // Add foreign keys to orders table after all related tables are created
+        // Add foreign key to orders table after shifts table is created
         Schema::table('orders', function (Blueprint $table) {
-            $table->foreign('customer_id')->references('id')->on('customers')->onDelete('set null');
-            $table->foreign('table_id')->references('id')->on('tables')->onDelete('set null');
-            $table->foreign('discount_id')->references('id')->on('discounts')->onDelete('set null');
             $table->foreign('shift_id')->references('id')->on('shifts')->onDelete('set null');
         });
     }
@@ -47,9 +44,6 @@ class CreateShiftsTable extends Migration
     public function down()
     {
         Schema::table('orders', function (Blueprint $table) {
-            $table->dropForeign(['customer_id']);
-            $table->dropForeign(['table_id']);
-            $table->dropForeign(['discount_id']);
             $table->dropForeign(['shift_id']);
         });
         Schema::dropIfExists('shifts');

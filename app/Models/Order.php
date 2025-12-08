@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
@@ -44,47 +46,74 @@ class Order extends Model
         'updated_at' => 'datetime',
     ];
 
-    public function shop()
+    /**
+     * @return BelongsTo
+     */
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
-    public function cashier()
+    /**
+     * @return BelongsTo
+     */
+    public function cashier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cashier_id');
     }
 
-    public function orderItems()
+    /**
+     * @return HasMany
+     */
+    public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
-    public function customer()
+    /**
+     * @return BelongsTo
+     */
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function table()
+    /**
+     * @return BelongsTo
+     */
+    public function table(): BelongsTo
     {
         return $this->belongsTo(Table::class);
     }
 
-    public function discount()
+    /**
+     * @return BelongsTo
+     */
+    public function discount(): BelongsTo
     {
         return $this->belongsTo(Discount::class);
     }
 
-    public function shift()
+    /**
+     * @return BelongsTo
+     */
+    public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
     }
 
-    public function payments()
+    /**
+     * @return HasMany
+     */
+    public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
-    public function receipts()
+    /**
+     * @return HasMany
+     */
+    public function receipts(): HasMany
     {
         return $this->hasMany(Receipt::class);
     }

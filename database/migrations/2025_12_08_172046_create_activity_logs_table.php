@@ -20,7 +20,7 @@ class CreateActivityLogsTable extends Migration
             $table->string('action');
             $table->string('ip');
             $table->text('user_agent');
-            $table->timestamp('created_at');
+            $table->timestamp('created_at')->useCurrent();
         });
     }
 

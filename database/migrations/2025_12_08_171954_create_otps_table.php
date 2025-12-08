@@ -18,7 +18,7 @@ class CreateOtpsTable extends Migration
             $table->foreignUuid('user_id')->constrained('users')->onDelete('cascade');
             $table->string('otp', 10);
             $table->timestamp('expires_at');
-            $table->timestamp('created_at');
+            $table->timestamp('created_at')->useCurrent();
         });
     }
 

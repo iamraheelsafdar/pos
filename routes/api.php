@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\AuthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -14,6 +14,53 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+// Public routes
+Route::prefix('auth')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register']);
+});
+
+// Protected routes
+Route::middleware(['jwt.auth'])->group(function () {
+    Route::prefix('auth')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/refresh', [AuthController::class, 'refresh']);
+        Route::get('/me', [AuthController::class, 'me']);
+    });
+
+    // Dashboard
+    Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index']);
+
+    // Shops
+    Route::apiResource('shops', \App\Http\Controllers\ShopController::class);
+
+    // Categories
+    Route::apiResource('categories', \App\Http\Controllers\CategoryController::class);
+
+    // Items
+    Route::apiResource('items', \App\Http\Controllers\ItemController::class);
+
+    // Customers
+    Route::apiResource('customers', \App\Http\Controllers\CustomerController::class);
+
+    // Orders
+    Route::apiResource('orders', \App\Http\Controllers\OrderController::class);
+    Route::post('/orders/{id}/checkout', [\App\Http\Controllers\OrderController::class, 'checkout']);
+
+    // Suppliers
+    Route::apiResource('suppliers', \App\Http\Controllers\SupplierController::class);
+
+    // Discounts
+    Route::apiResource('discounts', \App\Http\Controllers\DiscountController::class);
+
+    // Tables
+    Route::apiResource('tables', \App\Http\Controllers\TableController::class);
+
+    // Shifts
+    Route::apiResource('shifts', \App\Http\Controllers\ShiftController::class);
+    Route::post('/shifts/{id}/close', [\App\Http\Controllers\ShiftController::class, 'close']);
+
+    // Inventory
+    Route::apiResource('inventory', \App\Http\Controllers\InventoryController::class);
+    Route::post('/inventory/{id}/adjust-stock', [\App\Http\Controllers\InventoryController::class, 'adjustStock']);
 });

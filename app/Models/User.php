@@ -4,14 +4,16 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, Notifiable, SoftDeletes;
 
     protected $keyType = 'string';
     public $incrementing = false;
@@ -52,43 +54,87 @@ class User extends Authenticatable
         'deleted_at' => 'datetime',
     ];
 
-    public function role()
+    /**
+     * @return BelongsTo
+     */
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function shop()
+    /**
+     * @return BelongsTo
+     */
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
-    public function otps()
+    /**
+     * @return HasMany
+     */
+    public function otps(): HasMany
     {
         return $this->hasMany(Otp::class);
     }
 
-    public function organizedShops()
+    /**
+     * @return HasMany
+     */
+    public function organizedShops(): HasMany
     {
         return $this->hasMany(Shop::class, 'organizer_id');
     }
 
-    public function orders()
+    /**
+     * @return HasMany
+     */
+    public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'cashier_id');
     }
 
-    public function activityLogs()
+    /**
+     * @return HasMany
+     */
+    public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
     }
 
-    public function shifts()
+    /**
+     * @return HasMany
+     */
+    public function shifts(): HasMany
     {
         return $this->hasMany(Shift::class, 'cashier_id');
     }
 
-    public function stockAdjustments()
+    /**
+     * @return HasMany
+     */
+    public function stockAdjustments(): HasMany
     {
         return $this->hasMany(StockAdjustment::class, 'adjusted_by');
+    }
+
+    /**
+     * Get the identifier that will be stored in the subject claim of the JWT.
+     *
+     * @return string
+     */
+    public function getJWTIdentifier(): string
+    {
+        return $this->getKey();
+    }
+
+    /**
+     * Return a key value array, containing any custom claims to be added to the JWT.
+     *
+     * @return array
+     */
+    public function getJWTCustomClaims(): array
+    {
+        return [];
     }
 }

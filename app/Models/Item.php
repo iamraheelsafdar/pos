@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Item extends Model
@@ -33,27 +35,42 @@ class Item extends Model
         'deleted_at' => 'datetime',
     ];
 
-    public function shop()
+    /**
+     * @return BelongsTo
+     */
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
-    public function category()
+    /**
+     * @return BelongsTo
+     */
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    public function variants()
+    /**
+     * @return HasMany
+     */
+    public function variants(): HasMany
     {
         return $this->hasMany(ItemVariant::class);
     }
 
-    public function orderItems()
+    /**
+     * @return HasMany
+     */
+    public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
-    public function ingredients()
+    /**
+     * @return HasMany
+     */
+    public function ingredients(): HasMany
     {
         return $this->hasMany(ItemIngredient::class);
     }

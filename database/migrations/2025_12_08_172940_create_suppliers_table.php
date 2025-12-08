@@ -26,6 +26,11 @@ class CreateSuppliersTable extends Migration
             $table->timestamps();
             $table->softDeletes();
         });
+
+        // Add foreign key to inventory_purchases after suppliers table is created
+        Schema::table('inventory_purchases', function (Blueprint $table) {
+            $table->foreign('supplier_id')->references('id')->on('suppliers')->onDelete('set null');
+        });
     }
 
     /**
@@ -35,6 +40,9 @@ class CreateSuppliersTable extends Migration
      */
     public function down()
     {
+        Schema::table('inventory_purchases', function (Blueprint $table) {
+            $table->dropForeign(['supplier_id']);
+        });
         Schema::dropIfExists('suppliers');
     }
 }
