@@ -14,8 +14,11 @@ class CreateOtpsTable extends Migration
     public function up()
     {
         Schema::create('otps', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained('users')->onDelete('cascade');
+            $table->string('otp', 10);
+            $table->timestamp('expires_at');
+            $table->timestamp('created_at');
         });
     }
 

@@ -14,8 +14,16 @@ class CreateItemsTable extends Migration
     public function up()
     {
         Schema::create('items', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('shop_id')->constrained('shops')->onDelete('cascade');
+            $table->foreignUuid('category_id')->constrained('categories')->onDelete('cascade');
+            $table->string('name');
+            $table->text('description')->nullable();
+            $table->decimal('price', 10, 2);
+            $table->decimal('cost', 10, 2)->nullable();
+            $table->boolean('has_variants')->default(false);
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

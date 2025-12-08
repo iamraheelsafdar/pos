@@ -14,8 +14,15 @@ class CreateShopsTable extends Migration
     public function up()
     {
         Schema::create('shops', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('organizer_id')->constrained('users')->onDelete('cascade');
+            $table->string('name');
+            $table->string('logo')->nullable();
+            $table->string('address')->nullable();
+            $table->string('phone', 50)->nullable();
+            $table->string('status', 20); // active, inactive
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

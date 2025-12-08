@@ -14,7 +14,12 @@ class CreateInventoryUsageTable extends Migration
     public function up()
     {
         Schema::create('inventory_usage', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('shop_id')->constrained('shops')->onDelete('cascade');
+            $table->foreignUuid('inventory_item_id')->constrained('inventory_items')->onDelete('cascade');
+            $table->string('used_for', 50); // sale, wastage, damage
+            $table->decimal('quantity', 10, 2);
+            $table->text('note')->nullable();
             $table->timestamps();
         });
     }

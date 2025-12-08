@@ -14,8 +14,14 @@ class CreateInventoryItemsTable extends Migration
     public function up()
     {
         Schema::create('inventory_items', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('shop_id')->constrained('shops')->onDelete('cascade');
+            $table->string('name');
+            $table->string('unit', 50); // kg, liter, piece
+            $table->decimal('stock', 10, 2);
+            $table->decimal('low_stock_alert', 10, 2)->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

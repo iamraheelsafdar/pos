@@ -14,7 +14,11 @@ class CreateItemVariantsTable extends Migration
     public function up()
     {
         Schema::create('item_variants', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('item_id')->constrained('items')->onDelete('cascade');
+            $table->string('name');
+            $table->decimal('price', 10, 2)->nullable();
+            $table->decimal('cost', 10, 2)->nullable();
             $table->timestamps();
         });
     }

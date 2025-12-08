@@ -14,8 +14,15 @@ class CreateStaffTable extends Migration
     public function up()
     {
         Schema::create('staff', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('shop_id')->constrained('shops')->onDelete('cascade');
+            $table->string('name');
+            $table->string('phone', 50);
+            $table->string('role', 50);
+            $table->string('salary_type', 20); // monthly, hourly
+            $table->decimal('salary_amount', 10, 2);
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
