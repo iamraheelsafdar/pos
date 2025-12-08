@@ -73,7 +73,7 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadCustomers();
     
     $('#customerForm').on('submit', function(e) {
@@ -83,14 +83,10 @@ $(document).ready(function() {
 });
 
 function loadCustomers() {
-    $.ajax({
+    apiCall({
         url: '/api/customers',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderCustomers(response.data.data || []);
             }
@@ -132,15 +128,12 @@ function createCustomer() {
         shop_id: '{{ auth()->user()->shop_id }}'
     };
     
-    $.ajax({
+    apiCall({
         url: '/api/customers',
         method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
         data: formData,
-        success: function(response) {
+        showSuccessToast: true,
+        onSuccess: function(response) {
             if (response.success) {
                 $('#addCustomerModal').modal('hide');
                 $('#customerForm')[0].reset();

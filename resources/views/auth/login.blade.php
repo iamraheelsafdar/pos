@@ -91,7 +91,7 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     // Toggle password visibility
     $('#toggle-password').click(function() {
         const passwordField = $('#password');

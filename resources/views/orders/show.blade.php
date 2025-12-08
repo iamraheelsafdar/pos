@@ -9,7 +9,7 @@
             <h1 class="h3 mb-1 fw-bold">Order Details</h1>
             <p class="text-muted mb-0">Order #{{ $id }}</p>
         </div>
-        <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary">
+        <a href="{{ route('dashboard.orders.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-2"></i>Back
         </a>
     </div>
@@ -26,24 +26,20 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadOrderDetails('{{ $id }}');
 });
 
 function loadOrderDetails(orderId) {
-    $.ajax({
+    apiCall({
         url: `/api/orders/${orderId}`,
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderOrderDetails(response.data);
             }
         },
-        error: function() {
+        onError: function() {
             $('#orderDetails').html('<p class="text-danger">Error loading order details</p>');
         }
     });

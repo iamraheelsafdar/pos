@@ -159,16 +159,128 @@
     @if(auth()->check())
         @include('partials.navbar')
         @include('partials.sidebar')
+        @include('partials.toast')
     @endif
 
     <main class="main-content @if(session('sidebar_collapsed')) sidebar-collapsed @endif" id="mainContent">
         @yield('content')
     </main>
+    
+    @if(session('jwt_token'))
+    <script>
+        // Store JWT token in localStorage for API calls
+        localStorage.setItem('jwt_token', '{{ session('jwt_token') }}');
+    </script>
+    @endif
 
+    <!-- jQuery (for AJAX) - Must load first -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- jQuery (for AJAX) -->
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    
+    <script>
+        // Helper function to wait for dependencies - Available globally
+        window.waitForDependencies = function(callback) {
+            function checkDependencies() {
+                // For authenticated pages, wait for apiCall and Toast
+                // For non-authenticated pages, just wait for jQuery
+                if (typeof $ === 'undefined') {
+                    setTimeout(checkDependencies, 50);
+                    return;
+                }
+                
+                // If apiCall is expected (authenticated pages), wait for it
+                if (typeof window.requiresApiCall !== 'undefined' && window.requiresApiCall) {
+                    if (typeof apiCall === 'undefined' || typeof Toast === 'undefined') {
+                        setTimeout(checkDependencies, 50);
+                        return;
+                    }
+                }
+                
+                callback();
+            }
+            checkDependencies();
+        };
+    </script>
+    
+    @if(auth()->check())
+        <script>
+        // Mark that this page requires apiCall
+        window.requiresApiCall = true;
+        
+        // Toast Notification System - Must load after Bootstrap
+        window.Toast = {
+            show: function(message, type = 'info', duration = 5000) {
+                if (typeof bootstrap === 'undefined') {
+                    console.error('Bootstrap is not loaded');
+                    return;
+                }
+                
+                const toastId = 'toast-' + Date.now();
+                const bgClass = {
+                    'success': 'bg-success',
+                    'error': 'bg-danger',
+                    'warning': 'bg-warning',
+                    'info': 'bg-info'
+                }[type] || 'bg-info';
+                
+                const icon = {
+                    'success': 'bi-check-circle',
+                    'error': 'bi-exclamation-triangle',
+                    'warning': 'bi-exclamation-triangle',
+                    'info': 'bi-info-circle'
+                }[type] || 'bi-info-circle';
+                
+                const toastHtml = `
+                    <div id="${toastId}" class="toast ${bgClass} text-white" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header ${bgClass} text-white border-0">
+                            <i class="bi ${icon} me-2"></i>
+                            <strong class="me-auto">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                        <div class="toast-body">
+                            ${message}
+                        </div>
+                    </div>
+                `;
+                
+                const container = document.getElementById('toastContainer');
+                if (!container) {
+                    console.error('Toast container not found');
+                    return;
+                }
+                
+                container.insertAdjacentHTML('beforeend', toastHtml);
+                
+                const toastElement = document.getElementById(toastId);
+                const toast = new bootstrap.Toast(toastElement, {
+                    autohide: true,
+                    delay: duration
+                });
+                
+                toast.show();
+                
+                toastElement.addEventListener('hidden.bs.toast', function() {
+                    toastElement.remove();
+                });
+            },
+            success: function(message, duration = 5000) {
+                this.show(message, 'success', duration);
+            },
+            error: function(message, duration = 5000) {
+                this.show(message, 'error', duration);
+            },
+            warning: function(message, duration = 5000) {
+                this.show(message, 'warning', duration);
+            },
+            info: function(message, duration = 5000) {
+                this.show(message, 'info', duration);
+            }
+        };
+        </script>
+        
+        @include('partials.api-handler')
+    @endif
     
     <script>
         // Sidebar toggle functionality
@@ -179,6 +291,8 @@
             const mobileToggleBtn = document.getElementById('mobileSidebarToggle');
 
             function toggleSidebar() {
+                if (!sidebar || !mainContent) return;
+                
                 sidebar.classList.toggle('collapsed');
                 mainContent.classList.toggle('sidebar-collapsed');
                 const isCollapsed = sidebar.classList.contains('collapsed');
@@ -201,19 +315,21 @@
 
             if (mobileToggleBtn) {
                 mobileToggleBtn.addEventListener('click', function() {
-                    sidebar.classList.toggle('show');
+                    if (sidebar) {
+                        sidebar.classList.toggle('show');
+                    }
                 });
             }
 
             // Restore sidebar state
-            if (localStorage.getItem('sidebar_collapsed') === 'true') {
+            if (sidebar && mainContent && localStorage.getItem('sidebar_collapsed') === 'true') {
                 sidebar.classList.add('collapsed');
                 mainContent.classList.add('sidebar-collapsed');
             }
 
             // Close sidebar on mobile when clicking outside
             document.addEventListener('click', function(e) {
-                if (window.innerWidth <= 768) {
+                if (window.innerWidth <= 768 && sidebar && mobileToggleBtn) {
                     if (!sidebar.contains(e.target) && !mobileToggleBtn.contains(e.target) && sidebar.classList.contains('show')) {
                         sidebar.classList.remove('show');
                     }

@@ -47,7 +47,15 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->filled('remember'))) {
             $request->session()->regenerate();
             
-            return redirect()->intended(route('dashboard'));
+            // Generate JWT token for API calls
+            $user = Auth::user();
+            $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
+            
+            // Store token in session for backend use
+            $request->session()->put('jwt_token', $token);
+            
+            // Redirect with token in response (will be stored in localStorage by frontend)
+            return redirect()->intended(route('dashboard.index'))->with('jwt_token', $token);
         }
 
         return back()->withErrors([

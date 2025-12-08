@@ -44,19 +44,15 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadDiscounts();
 });
 
 function loadDiscounts() {
-    $.ajax({
+    apiCall({
         url: '/api/discounts',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderDiscounts(response.data.data || []);
             }

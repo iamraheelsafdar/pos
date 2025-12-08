@@ -44,19 +44,15 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadShifts();
 });
 
 function loadShifts() {
-    $.ajax({
+    apiCall({
         url: '/api/shifts',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderShifts(response.data.data || []);
             }

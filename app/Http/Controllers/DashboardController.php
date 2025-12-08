@@ -20,7 +20,8 @@ class DashboardController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $shopId = $request->get('shop_id');
+        $user = auth()->user();
+        $shopId = $request->get('shop_id') ?? $user?->shop_id;
         
         $today = now()->startOfDay();
         $thisMonth = now()->startOfMonth();

@@ -20,7 +20,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
 });
 
-// Protected routes
+// Protected routes - Accept both JWT and Session auth
 Route::middleware(['jwt.auth'])->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);

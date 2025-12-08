@@ -24,19 +24,15 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadTables();
 });
 
 function loadTables() {
-    $.ajax({
+    apiCall({
         url: '/api/tables',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderTables(response.data.data || []);
             }

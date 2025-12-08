@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Routing\Router;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -76,6 +77,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        //
+        // Override Tymon's JWT middleware with our custom one
+        $router = $this->app->make(Router::class);
+        
+        // Override Tymon's middleware aliases
+        $router->aliasMiddleware('jwt.auth', \App\Http\Middleware\JwtAuth::class);
+        $router->aliasMiddleware('jwt.authenticate', \App\Http\Middleware\JwtAuth::class);
+        $router->aliasMiddleware('jwt.refresh', \App\Http\Middleware\JwtAuth::class);
     }
 }

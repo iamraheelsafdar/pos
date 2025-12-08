@@ -11,9 +11,9 @@
             <p class="text-muted mb-0">Welcome back, <strong>{{ auth()->user()->name }}</strong>!</p>
         </div>
         <div>
-            <button class="btn btn-primary">
+            <a href="{{ route('dashboard.orders.create') }}" class="btn btn-primary">
                 <i class="bi bi-plus-circle me-2"></i>New Order
-            </button>
+            </a>
         </div>
     </div>
 
@@ -222,7 +222,7 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     // Load dashboard data from server-side data
     @php
         $defaultStats = [

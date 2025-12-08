@@ -9,7 +9,7 @@
             <h1 class="h3 mb-1 fw-bold">New Item</h1>
             <p class="text-muted mb-0">Create a new product item</p>
         </div>
-        <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">
+        <a href="{{ route('dashboard.items.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-2"></i>Back
         </a>
     </div>
@@ -63,7 +63,7 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadCategories();
     
     $('#itemForm').on('submit', function(e) {
@@ -73,14 +73,10 @@ $(document).ready(function() {
 });
 
 function loadCategories() {
-    $.ajax({
+    apiCall({
         url: '/api/categories',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 const categories = response.data.data || [];
                 let html = '<option value="">Select Category</option>';
@@ -104,17 +100,14 @@ function createItem() {
         shop_id: '{{ auth()->user()->shop_id }}'
     };
     
-    $.ajax({
+    apiCall({
         url: '/api/items',
         method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
         data: formData,
-        success: function(response) {
+        showSuccessToast: true,
+        onSuccess: function(response) {
             if (response.success) {
-                window.location.href = '/items';
+                window.location.href = '/dashboard/items';
             }
         }
     });

@@ -9,7 +9,7 @@
             <h1 class="h3 mb-1 fw-bold">Items</h1>
             <p class="text-muted mb-0">Manage products and items</p>
         </div>
-        <a href="{{ route('items.create') }}" class="btn btn-primary">
+        <a href="{{ route('dashboard.items.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-circle me-2"></i>New Item
         </a>
     </div>
@@ -44,24 +44,20 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadItems();
 });
 
 function loadItems() {
-    $.ajax({
+    apiCall({
         url: '/api/items',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderItems(response.data.data || []);
             }
         },
-        error: function() {
+        onError: function() {
             $('#itemsTable tbody').html('<tr><td colspan="6" class="text-center text-danger py-4">Error loading items</td></tr>');
         }
     });
@@ -83,7 +79,7 @@ function renderItems(items) {
                 <td>$${parseFloat(item.cost || 0).toFixed(2)}</td>
                 <td><span class="badge bg-success">Active</span></td>
                 <td>
-                    <a href="/items/${item.id}" class="btn btn-sm btn-outline-primary">
+                    <a href="/dashboard/items/${item.id}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-eye"></i>
                     </a>
                 </td>

@@ -9,7 +9,7 @@
             <h1 class="h3 mb-1 fw-bold">Orders</h1>
             <p class="text-muted mb-0">Manage all orders</p>
         </div>
-        <a href="{{ route('orders.create') }}" class="btn btn-primary">
+        <a href="{{ route('dashboard.orders.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-circle me-2"></i>New Order
         </a>
     </div>
@@ -45,23 +45,19 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadOrders();
     
     function loadOrders() {
-        $.ajax({
+        apiCall({
             url: '/api/orders',
             method: 'GET',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Accept': 'application/json'
-            },
-            success: function(response) {
+            onSuccess: function(response) {
                 if (response.success && response.data) {
                     renderOrders(response.data.data || []);
                 }
             },
-            error: function() {
+            onError: function() {
                 $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-danger py-4">Error loading orders</td></tr>');
             }
         });
@@ -85,7 +81,7 @@ $(document).ready(function() {
                     <td><span class="badge bg-${statusClass}">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></td>
                     <td>${new Date(order.created_at).toLocaleString()}</td>
                     <td>
-                        <a href="/orders/${order.id}" class="btn btn-sm btn-outline-primary">
+                        <a href="/dashboard/orders/${order.id}" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-eye"></i>
                         </a>
                     </td>

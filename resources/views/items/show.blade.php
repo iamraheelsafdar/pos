@@ -8,7 +8,7 @@
         <div>
             <h1 class="h3 mb-1 fw-bold">Item Details</h1>
         </div>
-        <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">
+        <a href="{{ route('dashboard.items.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-2"></i>Back
         </a>
     </div>
@@ -25,19 +25,15 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadItemDetails('{{ $id }}');
 });
 
 function loadItemDetails(itemId) {
-    $.ajax({
+    apiCall({
         url: `/api/items/${itemId}`,
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderItemDetails(response.data);
             }

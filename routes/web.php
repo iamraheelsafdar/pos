@@ -21,8 +21,8 @@ Route::get('/', function () {
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 
-Route::middleware(['web.auth'])->group(function () {
-    Route::get('/dashboard', [\App\Http\Controllers\Web\DashboardController::class, 'index'])->name('dashboard');
+Route::middleware(['web.auth'])->prefix('dashboard')->name('dashboard.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Web\DashboardController::class, 'index'])->name('index');
 
     // Orders
     Route::prefix('orders')->name('orders.')->group(function () {
@@ -61,6 +61,8 @@ Route::middleware(['web.auth'])->group(function () {
 
     // Tables
     Route::get('/tables', [\App\Http\Controllers\Web\TableController::class, 'index'])->name('tables.index');
+});
 
+Route::middleware(['web.auth'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

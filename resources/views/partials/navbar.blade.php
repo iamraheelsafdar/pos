@@ -4,7 +4,7 @@
             <i class="bi bi-list fs-4"></i>
         </button>
         
-        <a class="navbar-brand d-flex align-items-center" href="{{ route('dashboard') }}">
+        <a class="navbar-brand d-flex align-items-center" href="{{ route('dashboard.index') }}">
             <i class="bi bi-cart-check me-2"></i>
             <span class="d-none d-sm-inline">POS System</span>
         </a>

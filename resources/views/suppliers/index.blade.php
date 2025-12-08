@@ -44,19 +44,15 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadSuppliers();
 });
 
 function loadSuppliers() {
-    $.ajax({
+    apiCall({
         url: '/api/suppliers',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderSuppliers(response.data.data || []);
             }

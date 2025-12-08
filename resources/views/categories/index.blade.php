@@ -45,7 +45,7 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadCategories();
     
     $('#categoryForm').on('submit', function(e) {
@@ -55,14 +55,10 @@ $(document).ready(function() {
 });
 
 function loadCategories() {
-    $.ajax({
+    apiCall({
         url: '/api/categories',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderCategories(response.data.data || []);
             }
@@ -98,15 +94,12 @@ function createCategory() {
         shop_id: '{{ auth()->user()->shop_id }}'
     };
     
-    $.ajax({
+    apiCall({
         url: '/api/categories',
         method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
         data: formData,
-        success: function(response) {
+        showSuccessToast: true,
+        onSuccess: function(response) {
             if (response.success) {
                 $('#addCategoryModal').modal('hide');
                 $('#categoryForm')[0].reset();

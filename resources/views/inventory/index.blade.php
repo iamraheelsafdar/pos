@@ -44,19 +44,15 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
+waitForDependencies(function() {
     loadInventory();
 });
 
 function loadInventory() {
-    $.ajax({
+    apiCall({
         url: '/api/inventory',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 renderInventory(response.data.data || []);
             }

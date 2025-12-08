@@ -9,7 +9,7 @@
             <h1 class="h3 mb-1 fw-bold">New Order</h1>
             <p class="text-muted mb-0">Create a new order</p>
         </div>
-        <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary">
+        <a href="{{ route('dashboard.orders.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-2"></i>Back
         </a>
     </div>
@@ -66,7 +66,7 @@
 let orderItems = [];
 let items = [];
 
-$(document).ready(function() {
+waitForDependencies(function() {
     loadItems();
     
     $('#searchItems').on('keyup', function() {
@@ -79,14 +79,10 @@ $(document).ready(function() {
 });
 
 function loadItems() {
-    $.ajax({
+    apiCall({
         url: '/api/items',
         method: 'GET',
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-            'Accept': 'application/json'
-        },
-        success: function(response) {
+        onSuccess: function(response) {
             if (response.success && response.data) {
                 items = response.data.data || [];
                 renderItems(items);
