@@ -17,6 +17,10 @@ class CreateOrdersTable extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('shop_id')->constrained('shops')->onDelete('cascade');
             $table->foreignUuid('cashier_id')->constrained('users')->onDelete('cascade');
+            $table->uuid('customer_id')->nullable();
+            $table->uuid('table_id')->nullable();
+            $table->uuid('discount_id')->nullable();
+            $table->uuid('shift_id')->nullable();
             $table->string('order_number', 100);
             $table->string('type', 20); // dine-in, takeaway, delivery
             $table->decimal('subtotal', 10, 2);
@@ -26,6 +30,9 @@ class CreateOrdersTable extends Migration
             $table->decimal('total_amount', 10, 2);
             $table->string('payment_method', 20); // cash, card, wallet
             $table->string('status', 20); // pending, paid, cancelled
+            $table->text('notes')->nullable();
+            $table->string('customer_name')->nullable();
+            $table->string('customer_phone')->nullable();
             $table->timestamps();
         });
     }

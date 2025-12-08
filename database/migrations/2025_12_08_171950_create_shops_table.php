@@ -24,6 +24,12 @@ class CreateShopsTable extends Migration
             $table->timestamps();
             $table->softDeletes();
         });
+
+        // Add foreign keys to users table after shops and roles are created
+        Schema::table('users', function (Blueprint $table) {
+            $table->foreign('role_id')->references('id')->on('roles')->onDelete('cascade');
+            $table->foreign('shop_id')->references('id')->on('shops')->onDelete('set null');
+        });
     }
 
     /**
@@ -33,6 +39,10 @@ class CreateShopsTable extends Migration
      */
     public function down()
     {
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropForeign(['role_id']);
+            $table->dropForeign(['shop_id']);
+        });
         Schema::dropIfExists('shops');
     }
 }
