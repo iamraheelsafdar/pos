@@ -16,7 +16,7 @@ class InventoryPurchase extends Model
         'id',
         'shop_id',
         'inventory_item_id',
-        'supplier',
+        'supplier_id',
         'quantity',
         'price_per_unit',
         'total_cost',
@@ -40,5 +40,10 @@ class InventoryPurchase extends Model
     public function inventoryItem()
     {
         return $this->belongsTo(InventoryItem::class);
+    }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
     }
 }

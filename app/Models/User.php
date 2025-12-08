@@ -81,4 +81,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(ActivityLog::class);
     }
+
+    public function shifts()
+    {
+        return $this->hasMany(Shift::class, 'cashier_id');
+    }
+
+    public function stockAdjustments()
+    {
+        return $this->hasMany(StockAdjustment::class, 'adjusted_by');
+    }
 }

@@ -49,4 +49,9 @@ class InventoryItem extends Model
     {
         return $this->hasMany(ItemIngredient::class);
     }
+
+    public function stockAdjustments()
+    {
+        return $this->hasMany(StockAdjustment::class);
+    }
 }

@@ -16,6 +16,10 @@ class Order extends Model
         'id',
         'shop_id',
         'cashier_id',
+        'customer_id',
+        'table_id',
+        'discount_id',
+        'shift_id',
         'order_number',
         'type',
         'subtotal',
@@ -25,6 +29,9 @@ class Order extends Model
         'total_amount',
         'payment_method',
         'status',
+        'notes',
+        'customer_name',
+        'customer_phone',
     ];
 
     protected $casts = [
@@ -50,5 +57,35 @@ class Order extends Model
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function table()
+    {
+        return $this->belongsTo(Table::class);
+    }
+
+    public function discount()
+    {
+        return $this->belongsTo(Discount::class);
+    }
+
+    public function shift()
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function receipts()
+    {
+        return $this->hasMany(Receipt::class);
     }
 }
