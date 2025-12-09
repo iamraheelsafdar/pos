@@ -9,9 +9,45 @@
             <h1 class="h3 mb-1 fw-bold">Order Details</h1>
             <p class="text-muted mb-0">Order #{{ $id }}</p>
         </div>
-        <a href="{{ route('dashboard.orders.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-2"></i>Back
-        </a>
+        <div>
+            <button class="btn btn-outline-primary me-2" onclick="printReceipt()" id="printBtn" style="display: none;">
+                <i class="bi bi-printer me-2"></i>Print Receipt
+            </button>
+            <a href="{{ route('dashboard.orders.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Print Receipt Section (Hidden by default) -->
+    <div id="printReceipt" style="display: none;">
+        <div class="receipt-container" style="max-width: 300px; margin: 0 auto; padding: 20px; font-family: monospace;">
+            <div class="text-center mb-3">
+                <h4 id="receiptShopName">Shop Name</h4>
+                <p class="mb-1" id="receiptShopAddress">Shop Address</p>
+                <p class="mb-1" id="receiptShopPhone">Phone</p>
+            </div>
+            <hr>
+            <div class="mb-2">
+                <p class="mb-1"><strong>Order #:</strong> <span id="receiptOrderNumber"></span></p>
+                <p class="mb-1"><strong>Date:</strong> <span id="receiptDate"></span></p>
+                <p class="mb-1"><strong>Customer:</strong> <span id="receiptCustomer"></span></p>
+                <p class="mb-1"><strong>Type:</strong> <span id="receiptType"></span></p>
+            </div>
+            <hr>
+            <div id="receiptItems"></div>
+            <hr>
+            <div class="text-end">
+                <p class="mb-1">Subtotal: $<span id="receiptSubtotal">0.00</span></p>
+                <p class="mb-1">Tax: $<span id="receiptTax">0.00</span></p>
+                <p class="mb-1"><strong>Total: $<span id="receiptTotal">0.00</span></strong></p>
+                <p class="mb-1">Payment: <span id="receiptPaymentMethod"></span></p>
+            </div>
+            <hr>
+            <div class="text-center mt-3">
+                <p class="mb-0">Thank you for your business!</p>
+            </div>
+        </div>
     </div>
 
     <div class="row">
@@ -72,7 +108,11 @@ function loadOrderDetails(orderId) {
 
 let currentOrderId = '{{ $id }}';
 
+let currentOrder = null;
+
 function renderOrderDetails(order) {
+    currentOrder = order; // Store order for printing
+    
     const statusClass = order.status === 'completed' ? 'success' : 
                        order.status === 'paid' ? 'info' : 
                        order.status === 'cancelled' ? 'danger' : 
@@ -95,6 +135,12 @@ function renderOrderDetails(order) {
     
     // Set status in dropdown
     $('#orderStatus').val(order.status || 'pending');
+    
+    // Show print button
+    $('#printBtn').show();
+    
+    // Prepare receipt data
+    prepareReceiptData(order);
     
     const html = `
         <div class="text-start">
@@ -119,6 +165,90 @@ function renderOrderDetails(order) {
         </div>
     `;
     $('#orderDetails').html(html);
+}
+
+function prepareReceiptData(order) {
+    // Get shop information
+    const shop = order.shop || {};
+    $('#receiptShopName').text(shop.name || 'POS System');
+    $('#receiptShopAddress').text(shop.address || '');
+    $('#receiptShopPhone').text(shop.phone || '');
+    
+    // Order information
+    $('#receiptOrderNumber').text(order.order_number || order.id);
+    $('#receiptDate').text(new Date(order.created_at).toLocaleString());
+    $('#receiptCustomer').text(order.customer?.name || order.customer_name || 'Walk-in Customer');
+    $('#receiptType').text((order.type || 'N/A').replace('_', ' ').toUpperCase());
+    
+    // Items
+    let itemsHtml = '';
+    if (order.order_items && order.order_items.length > 0) {
+        order.order_items.forEach(function(item) {
+            itemsHtml += `
+                <div class="d-flex justify-content-between mb-2">
+                    <div>
+                        <div>${item.item?.name || 'N/A'}</div>
+                        <small>${item.quantity} x $${parseFloat(item.price || 0).toFixed(2)}</small>
+                    </div>
+                    <div>$${parseFloat(item.total || 0).toFixed(2)}</div>
+                </div>
+            `;
+        });
+    }
+    $('#receiptItems').html(itemsHtml);
+    
+    // Totals
+    $('#receiptSubtotal').text(parseFloat(order.subtotal || 0).toFixed(2));
+    $('#receiptTax').text(parseFloat(order.tax || 0).toFixed(2));
+    $('#receiptTotal').text(parseFloat(order.total_amount || 0).toFixed(2));
+    $('#receiptPaymentMethod').text((order.payment_method || 'N/A').toUpperCase());
+}
+
+function printReceipt() {
+    if (!currentOrder) {
+        Toast.error('Order data not available');
+        return;
+    }
+    
+    // Create a new window for printing
+    const printWindow = window.open('', '_blank');
+    const printContent = document.getElementById('printReceipt').innerHTML;
+    
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Receipt - Order #${currentOrder.order_number || currentOrder.id}</title>
+            <style>
+                body {
+                    font-family: 'Courier New', monospace;
+                    margin: 0;
+                    padding: 20px;
+                }
+                .receipt-container {
+                    max-width: 300px;
+                    margin: 0 auto;
+                }
+                @media print {
+                    body { margin: 0; padding: 10px; }
+                    .receipt-container { max-width: 100%; }
+                }
+            </style>
+        </head>
+        <body>
+            ${printContent}
+        </body>
+        </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.focus();
+    
+    // Wait for content to load, then print
+    setTimeout(function() {
+        printWindow.print();
+        printWindow.close();
+    }, 250);
 }
 
 function updateOrderStatus() {

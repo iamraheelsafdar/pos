@@ -144,9 +144,12 @@ function createShift() {
         return;
     }
     
+    // Get authenticated user ID
+    const user = @json(auth()->user());
+    
     const shiftData = {
         shop_id: shopId,
-        cashier_id: user.id,
+        cashier_id: user ? user.id : null,
         date: $('#shiftDate').val(),
         opening_balance: parseFloat($('#openingBalance').val()),
         notes: $('#shiftNotes').val() || null,

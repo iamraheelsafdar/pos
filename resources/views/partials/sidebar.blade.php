@@ -141,6 +141,26 @@
             </a>
         </li>
 
+        <li class="sidebar-menu-item">
+            <span class="sidebar-menu-label">Account</span>
+        </li>
+        <li class="sidebar-menu-item">
+            <a href="{{ route('dashboard.profile') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.profile') ? 'active' : '' }}">
+                <span class="sidebar-menu-icon">
+                    <i class="bi bi-person-circle"></i>
+                </span>
+                <span class="sidebar-menu-text">Profile</span>
+            </a>
+        </li>
+        <li class="sidebar-menu-item">
+            <a href="{{ route('dashboard.settings') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.settings') ? 'active' : '' }}">
+                <span class="sidebar-menu-icon">
+                    <i class="bi bi-gear"></i>
+                </span>
+                <span class="sidebar-menu-text">Settings</span>
+            </a>
+        </li>
+
         <li class="sidebar-menu-item mt-auto">
             <button class="sidebar-menu-link w-100 text-start border-0 bg-transparent" id="sidebarToggle" style="cursor: pointer;">
                 <span class="sidebar-menu-icon">
