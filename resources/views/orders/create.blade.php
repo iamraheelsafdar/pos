@@ -36,6 +36,13 @@
                     <h5 class="mb-0">Order Details</h5>
                 </div>
                 <div class="card-body">
+                    <div class="mb-3" id="shopSelectContainer" style="display: none;">
+                        <label for="shopSelect" class="form-label">Shop *</label>
+                        <select class="form-select" id="shopSelect" required>
+                            <option value="">Select Shop</option>
+                        </select>
+                        <small class="text-muted">Select the shop for this order</small>
+                    </div>
                     <div class="mb-3">
                         <label for="orderType" class="form-label">Order Type *</label>
                         <select class="form-select" id="orderType" required>
@@ -160,12 +167,48 @@ let orderItems = [];
 let items = [];
 let customers = [];
 let tables = [];
+let shops = [];
+let selectedShopId = null;
 
 waitForDependencies(function() {
-    loadItems();
-    loadCustomers();
-    loadTables();
-    loadShopSettings();
+    // Check if user is admin to show shop selection
+    const user = @json(auth()->user());
+    const isAdmin = user && user.role && user.role.name === 'admin';
+    
+    if (isAdmin) {
+        loadShops();
+        $('#shopSelectContainer').show();
+        $('#shopSelect').attr('required', true);
+    } else {
+        // Non-admin: use their shop_id
+        selectedShopId = user?.shop_id;
+        if (selectedShopId) {
+            loadItems();
+            loadCustomers();
+            loadTables();
+            loadShopSettings();
+        } else {
+            Toast.error('Shop ID is missing. Please contact administrator.');
+        }
+    }
+    
+    // Listen for shop selection changes (for admins)
+    $('#shopSelect').on('change', function() {
+        selectedShopId = $(this).val();
+        if (selectedShopId) {
+            loadItems();
+            loadCustomers();
+            loadTables();
+            loadShopSettings();
+        } else {
+            items = [];
+            customers = [];
+            tables = [];
+            renderItems([]);
+            renderCustomers();
+            renderTables();
+        }
+    });
     
     // Update summary when payment method changes
     $('#paymentMethod').on('change', function() {
@@ -211,9 +254,31 @@ waitForDependencies(function() {
     });
 });
 
-function loadItems() {
+function loadShops() {
     apiCall({
-        url: '/api/items?per_page=1000',
+        url: '/api/shops?per_page=1000&status=active',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                shops = response.data.data || [];
+                let html = '<option value="">Select Shop</option>';
+                shops.forEach(function(shop) {
+                    html += `<option value="${shop.id}">${shop.name}</option>`;
+                });
+                $('#shopSelect').html(html);
+            }
+        }
+    });
+}
+
+function loadItems() {
+    if (!selectedShopId) {
+        Toast.warning('Please select a shop first');
+        return;
+    }
+    
+    apiCall({
+        url: `/api/items?per_page=1000&shop_id=${selectedShopId}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -272,8 +337,12 @@ function loadItemVariants(item) {
 }
 
 function loadCustomers() {
+    if (!selectedShopId) {
+        return;
+    }
+    
     apiCall({
-        url: '/api/customers',
+        url: `/api/customers?per_page=1000&shop_id=${selectedShopId}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -294,8 +363,12 @@ function renderCustomers() {
 }
 
 function loadTables() {
+    if (!selectedShopId) {
+        return;
+    }
+    
     apiCall({
-        url: '/api/tables',
+        url: `/api/tables?per_page=1000&shop_id=${selectedShopId}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -443,7 +516,7 @@ function addItemToOrder(itemId, itemName, price, variantId) {
 let shopSettings = null;
 
 function loadShopSettings() {
-    const shopId = getShopId();
+    const shopId = selectedShopId || getShopId();
     if (!shopId) return;
     
     apiCall({
@@ -552,10 +625,11 @@ function createOrder() {
         return;
     }
     
-            const shopId = getShopId();
+    // Get shop_id: from selected shop (admin) or user's shop_id (non-admin)
+    const shopId = selectedShopId || getShopId();
     
     if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
+        Toast.error('Please select a shop');
         return;
     }
     
