@@ -9,6 +9,9 @@
             <h1 class="h3 mb-1 fw-bold">Shops</h1>
             <p class="text-muted mb-0">Manage shops</p>
         </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addShopModal">
+            <i class="bi bi-plus-circle me-2"></i>New Shop
+        </button>
     </div>
 
     <div class="card border-0 shadow-sm">
@@ -35,6 +38,52 @@
                 </table>
             </div>
             <div id="paginationContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Shop Modal -->
+<div class="modal fade" id="addShopModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Shop</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addShopForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="addShopName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Organizer *</label>
+                        <select class="form-select" id="addShopOrganizer" required>
+                            <option value="">Select Organizer</option>
+                        </select>
+                        <small class="text-muted">Select the user who will manage this shop</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" id="addShopAddress" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control" id="addShopPhone">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="addShopStatus">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Shop</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -81,8 +130,20 @@
 
 @push('scripts')
 <script>
+let organizers = [];
+
 waitForDependencies(function() {
     loadShops();
+    loadOrganizers();
+    
+    $('#addShopForm').on('submit', function(e) {
+        e.preventDefault();
+        createShop();
+    });
+    
+    $('#addShopModal').on('hidden.bs.modal', function() {
+        $('#addShopForm')[0].reset();
+    });
     
     $('#editShopForm').on('submit', function(e) {
         e.preventDefault();
@@ -93,6 +154,63 @@ waitForDependencies(function() {
         $('#editShopForm')[0].reset();
     });
 });
+
+function loadOrganizers() {
+    // First try to get current user from API to ensure role is loaded
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                organizers = [{
+                    id: user.id,
+                    name: user.name || 'Current User',
+                    role: user.role?.name || user.role || 'admin'
+                }];
+                renderOrganizerOptions();
+            } else {
+                // Fallback to blade user
+                const user = @json(auth()->user());
+                if (user) {
+                    organizers = [{
+                        id: user.id,
+                        name: user.name || 'Current User',
+                        role: 'admin'
+                    }];
+                    renderOrganizerOptions();
+                }
+            }
+        },
+        onError: function() {
+            // Fallback to blade user if API fails
+            const user = @json(auth()->user());
+            if (user) {
+                organizers = [{
+                    id: user.id,
+                    name: user.name || 'Current User',
+                    role: 'admin'
+                }];
+                renderOrganizerOptions();
+            } else {
+                Toast.error('Unable to load user information');
+            }
+        }
+    });
+}
+
+function renderOrganizerOptions() {
+    let html = '<option value="">Select Organizer</option>';
+    organizers.forEach(function(organizer) {
+        html += `<option value="${organizer.id}">${organizer.name}${organizer.role ? ' (' + organizer.role + ')' : ''}</option>`;
+    });
+    $('#addShopOrganizer').html(html);
+    
+    // Auto-select the current user as organizer
+    if (organizers.length > 0) {
+        $('#addShopOrganizer').val(organizers[0].id);
+    }
+}
 
 let currentPage = 1;
 
@@ -184,6 +302,34 @@ function updateShop() {
         onSuccess: function(response) {
             if (response.success) {
                 $('#editShopModal').modal('hide');
+                loadShops(currentPage);
+            }
+        }
+    });
+}
+
+function createShop() {
+    const shopData = {
+        name: $('#addShopName').val(),
+        organizer_id: $('#addShopOrganizer').val(),
+        address: $('#addShopAddress').val() || null,
+        phone: $('#addShopPhone').val() || null,
+        status: $('#addShopStatus').val() || 'active'
+    };
+    
+    if (!shopData.organizer_id) {
+        Toast.error('Please select an organizer');
+        return;
+    }
+    
+    apiCall({
+        url: '/api/shops',
+        method: 'POST',
+        data: shopData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addShopModal').modal('hide');
                 loadShops(currentPage);
             }
         }
