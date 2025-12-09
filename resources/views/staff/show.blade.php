@@ -55,7 +55,7 @@ function renderStaffDetails(member) {
                     <p><strong>Phone:</strong> ${member.phone}</p>
                     <p><strong>Role:</strong> <span class="badge bg-info">${member.role}</span></p>
                     <p><strong>Salary Type:</strong> ${member.salary_type}</p>
-                    <p><strong>Salary Amount:</strong> <strong>$${parseFloat(member.salary_amount || 0).toFixed(2)}</strong></p>
+                    <p><strong>Salary Amount:</strong> <strong>${formatCurrency(member.salary_amount || 0)}</strong></p>
                 </div>
                 <div class="col-md-6">
                     <h5>Other Details</h5>

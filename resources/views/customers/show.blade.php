@@ -67,7 +67,7 @@ function renderCustomerDetails(customer) {
             </div>
             <div class="col-md-6 mb-3">
                 <label class="text-muted small">Total Spent</label>
-                <p class="mb-0 fw-bold text-success">$${parseFloat(customer.total_spent || 0).toFixed(2)}</p>
+                <p class="mb-0 fw-bold text-success">${formatCurrency(customer.total_spent || 0)}</p>
             </div>
         </div>
     `;

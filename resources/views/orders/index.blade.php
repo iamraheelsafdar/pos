@@ -86,7 +86,7 @@ function renderOrders(orders) {
                 <td><strong>${order.order_number || order.id}</strong></td>
                 <td>${order.customer?.name || order.customer_name || 'Walk-in'}</td>
                 <td><span class="badge bg-info">${order.type || 'N/A'}</span></td>
-                <td><strong>$${parseFloat(order.total_amount || 0).toFixed(2)}</strong></td>
+                <td><strong>${formatCurrency(order.total_amount || 0)}</strong></td>
                 <td><span class="badge bg-${statusClass}">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></td>
                 <td>${new Date(order.created_at).toLocaleString()}</td>
                 <td>

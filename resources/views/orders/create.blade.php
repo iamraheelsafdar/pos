@@ -82,15 +82,15 @@
                     <hr>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
-                        <strong id="subtotal">$0.00</strong>
+                        <strong id="subtotal">₹0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Tax:</span>
-                        <strong id="tax">$0.00</strong>
+                        <strong id="tax">₹0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-3">
                         <span>Total:</span>
-                        <strong class="fs-5" id="total">$0.00</strong>
+                        <strong class="fs-5" id="total">₹0.00</strong>
                     </div>
                     <button class="btn btn-primary w-100" id="checkoutBtn" disabled>
                         <i class="bi bi-check-circle me-2"></i>Checkout
@@ -225,7 +225,7 @@ function renderItems(itemsToRender) {
                     <div class="card-body">
                         <h6 class="card-title">${item.name}</h6>
                         <p class="text-muted small mb-2">${item.description || ''}</p>
-                        <p class="fw-bold text-primary mb-3">$${parseFloat(item.price || 0).toFixed(2)}</p>
+                        <p class="fw-bold text-primary mb-3">${formatCurrency(item.price || 0)}</p>
                         <button class="btn btn-sm btn-primary w-100" onclick="addToOrder('${item.id}', '${item.name}', ${item.price})">
                             <i class="bi bi-plus"></i> Add
                         </button>
@@ -266,11 +266,9 @@ function updateOrderSummary() {
     let tax = 0;
     let total = subtotal + tax;
     
-    const currency = '₹'; // Will be loaded from settings
-    
-    $('#subtotal').text(currency + subtotal.toFixed(2));
-    $('#tax').text(currency + tax.toFixed(2) + ' (calculated on checkout)');
-    $('#total').text(currency + subtotal.toFixed(2) + ' + tax');
+    $('#subtotal').text(formatCurrency(subtotal));
+    $('#tax').text(formatCurrency(tax) + ' (calculated on checkout)');
+    $('#total').text(formatCurrency(subtotal) + ' + tax');
     
     let html = '';
     orderItems.forEach(function(item, index) {
@@ -278,7 +276,7 @@ function updateOrderSummary() {
             <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
                 <div class="flex-grow-1">
                     <small class="fw-bold">${item.name}</small><br>
-                    <small class="text-muted">$${item.price.toFixed(2)} each</small>
+                    <small class="text-muted">${formatCurrency(item.price)} each</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <div class="btn-group btn-group-sm" role="group">
@@ -290,7 +288,7 @@ function updateOrderSummary() {
                             <i class="bi bi-plus"></i>
                         </button>
                     </div>
-                    <strong class="ms-2" style="min-width: 60px; text-align: right;">$${(item.price * item.quantity).toFixed(2)}</strong>
+                    <strong class="ms-2" style="min-width: 60px; text-align: right;">${formatCurrency(item.price * item.quantity)}</strong>
                     <button class="btn btn-sm btn-link text-danger" onclick="removeFromOrder(${index})" title="Remove">
                         <i class="bi bi-trash"></i>
                     </button>

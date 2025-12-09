@@ -190,10 +190,10 @@ function renderSalaries(salaries) {
             <tr>
                 <td><strong>${salary.staff?.name || 'N/A'}</strong></td>
                 <td>${salary.month}</td>
-                <td>$${parseFloat(salary.base_salary || 0).toFixed(2)}</td>
-                <td>$${parseFloat(salary.bonus || 0).toFixed(2)}</td>
-                <td>$${parseFloat(salary.deduction || 0).toFixed(2)}</td>
-                <td><strong>$${parseFloat(salary.paid_amount || 0).toFixed(2)}</strong></td>
+                <td>${formatCurrency(salary.base_salary || 0)}</td>
+                <td>${formatCurrency(salary.bonus || 0)}</td>
+                <td>${formatCurrency(salary.deduction || 0)}</td>
+                <td><strong>${formatCurrency(salary.paid_amount || 0)}</strong></td>
                 <td><span class="badge bg-${statusClass}">${salary.status}</span></td>
                 <td>
                     <button class="btn btn-sm btn-outline-primary me-1" onclick="viewSalary('${salary.id}')" title="View">

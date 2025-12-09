@@ -143,7 +143,7 @@ function renderStaff(staff) {
                 <td>${member.phone}</td>
                 <td><span class="badge bg-info">${member.role}</span></td>
                 <td>${member.salary_type}</td>
-                <td><strong>$${parseFloat(member.salary_amount || 0).toFixed(2)}</strong></td>
+                <td><strong>${formatCurrency(member.salary_amount || 0)}</strong></td>
                 <td>
                     <button class="btn btn-sm btn-outline-primary me-1" onclick="viewStaff('${member.id}')" title="View">
                         <i class="bi bi-eye"></i>

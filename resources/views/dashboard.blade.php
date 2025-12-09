@@ -63,7 +63,7 @@
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <h6 class="text-muted text-uppercase small mb-2">This Month</h6>
-                            <h2 class="mb-0 fw-bold" id="month-revenue">$0.00</h2>
+                            <h2 class="mb-0 fw-bold" id="month-revenue">₹0.00</h2>
                             <small class="text-muted">
                                 <span id="month-orders" class="text-muted">0 orders</span>
                             </small>
@@ -180,7 +180,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-muted text-uppercase small mb-2">This Year</h6>
-                            <h3 class="mb-0 fw-bold" id="year-revenue">$0.00</h3>
+                            <h3 class="mb-0 fw-bold" id="year-revenue">₹0.00</h3>
                         </div>
                         <div class="bg-primary bg-opacity-10 p-3 rounded">
                             <i class="bi bi-graph-up text-primary fs-4"></i>
@@ -321,9 +321,8 @@ waitForDependencies(function() {
         $('#top-items-list').html(html);
     }
     
-    function formatCurrency(amount) {
-        return '$' + parseFloat(amount).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
-    }
+    // Use global formatCurrency function from role-helper
+    // This function is already defined globally
     
     function formatDate(dateString) {
         if (!dateString) return '';

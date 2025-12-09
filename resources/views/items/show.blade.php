@@ -157,8 +157,8 @@ function renderItemDetails(item) {
             <div class="row mt-4">
                 <div class="col-md-6">
                     <p><strong>Category:</strong> ${item.category?.name || 'N/A'}</p>
-                    <p><strong>Price:</strong> <span class="text-success fs-5">₹${parseFloat(item.price || 0).toFixed(2)}</span></p>
-                    <p><strong>Cost:</strong> ₹${parseFloat(item.cost || 0).toFixed(2)}</p>
+                    <p><strong>Price:</strong> <span class="text-success fs-5">${formatCurrency(item.price || 0)}</span></p>
+                    <p><strong>Cost:</strong> ${formatCurrency(item.cost || 0)}</p>
                 </div>
                 <div class="col-md-6">
                     <p><strong>Has Variants:</strong> ${item.has_variants ? 'Yes' : 'No'}</p>

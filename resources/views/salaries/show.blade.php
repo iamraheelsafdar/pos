@@ -54,10 +54,10 @@ function renderSalaryDetails(salary) {
                     <h5>Salary Information</h5>
                     <p><strong>Staff:</strong> ${salary.staff?.name || 'N/A'}</p>
                     <p><strong>Month:</strong> ${salary.month}</p>
-                    <p><strong>Base Salary:</strong> $${parseFloat(salary.base_salary || 0).toFixed(2)}</p>
-                    <p><strong>Bonus:</strong> $${parseFloat(salary.bonus || 0).toFixed(2)}</p>
-                    <p><strong>Deduction:</strong> $${parseFloat(salary.deduction || 0).toFixed(2)}</p>
-                    <p><strong>Paid Amount:</strong> <strong>$${parseFloat(salary.paid_amount || 0).toFixed(2)}</strong></p>
+                    <p><strong>Base Salary:</strong> ${formatCurrency(salary.base_salary || 0)}</p>
+                    <p><strong>Bonus:</strong> ${formatCurrency(salary.bonus || 0)}</p>
+                    <p><strong>Deduction:</strong> ${formatCurrency(salary.deduction || 0)}</p>
+                    <p><strong>Paid Amount:</strong> <strong>${formatCurrency(salary.paid_amount || 0)}</strong></p>
                     <p><strong>Status:</strong> <span class="badge bg-${statusClass}">${salary.status}</span></p>
                 </div>
                 <div class="col-md-6">

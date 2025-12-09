@@ -128,7 +128,7 @@ function renderCustomers(customers) {
             '<td>' + (customer.email || 'N/A') + '</td>' +
             '<td>' + (customer.phone || 'N/A') + '</td>' +
             '<td>' + (customer.total_orders || 0) + '</td>' +
-            '<td><strong>$' + parseFloat(customer.total_spent || 0).toFixed(2) + '</strong></td>' +
+            '<td><strong>' + formatCurrency(customer.total_spent || 0) + '</strong></td>' +
             '<td>' +
                 '<button class="btn btn-sm btn-outline-primary me-1" onclick="viewCustomer(\'' + customer.id + '\')">' +
                     '<i class="bi bi-eye"></i>' +

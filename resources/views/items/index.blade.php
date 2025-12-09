@@ -170,8 +170,8 @@ function renderItems(items) {
             <tr>
                 <td><strong>${item.name}</strong></td>
                 <td>${item.category?.name || 'N/A'}</td>
-                <td><strong class="text-success">$${parseFloat(item.price || 0).toFixed(2)}</strong></td>
-                <td>$${parseFloat(item.cost || 0).toFixed(2)}</td>
+                <td><strong class="text-success">${formatCurrency(item.price || 0)}</strong></td>
+                <td>${formatCurrency(item.cost || 0)}</td>
                 <td><span class="badge bg-success">Active</span></td>
                 <td>
                     <button class="btn btn-sm btn-outline-primary me-1" onclick="viewItem('${item.id}')" title="View">

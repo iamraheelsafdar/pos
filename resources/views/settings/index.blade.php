@@ -136,7 +136,10 @@ function loadSettings() {
                 $('#taxRateCash').val(settings.tax_rate_cash || 23.00);
                 $('#taxRateCard').val(settings.tax_rate_card || 5.00);
                 $('#taxRateWallet').val(settings.tax_rate_wallet || 0.00);
-                $('#currency').val(settings.currency || '₹');
+                const currency = settings.currency || '₹';
+                $('#currency').val(currency);
+                // Update global currency
+                globalCurrency = currency;
                 $('#shopName').val(settings.shop_name || '');
                 $('#shopAddress').val(settings.shop_address || '');
                 $('#shopPhone').val(settings.shop_phone || '');
@@ -178,6 +181,10 @@ function saveSettings() {
         showSuccessToast: true,
         onSuccess: function(response) {
             if (response.success) {
+                // Update global currency
+                if (data.currency) {
+                    globalCurrency = data.currency;
+                }
                 Toast.success('Settings saved successfully!');
             }
         }

@@ -136,7 +136,7 @@ function renderExpenses(expenses) {
         html += `
             <tr>
                 <td><strong>${expense.category}</strong></td>
-                <td><strong class="text-danger">$${parseFloat(expense.amount || 0).toFixed(2)}</strong></td>
+                <td><strong class="text-danger">${formatCurrency(expense.amount || 0)}</strong></td>
                 <td>${new Date(expense.date).toLocaleDateString()}</td>
                 <td>${expense.note || 'N/A'}</td>
                 <td>

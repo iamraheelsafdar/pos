@@ -52,7 +52,7 @@ function renderExpenseDetails(expense) {
                 <div class="col-md-6">
                     <h5>Expense Information</h5>
                     <p><strong>Category:</strong> ${expense.category}</p>
-                    <p><strong>Amount:</strong> <strong class="text-danger">$${parseFloat(expense.amount || 0).toFixed(2)}</strong></p>
+                    <p><strong>Amount:</strong> <strong class="text-danger">${formatCurrency(expense.amount || 0)}</strong></p>
                     <p><strong>Date:</strong> ${new Date(expense.date).toLocaleDateString()}</p>
                     <p><strong>Note:</strong> ${expense.note || 'N/A'}</p>
                 </div>

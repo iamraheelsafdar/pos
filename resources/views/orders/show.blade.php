@@ -165,8 +165,8 @@ function renderOrderDetails(order) {
                 <tr>
                     <td>${item.item?.name || 'N/A'}</td>
                     <td>${item.quantity}</td>
-                    <td>$${parseFloat(item.price || 0).toFixed(2)}</td>
-                    <td>$${parseFloat(item.total || 0).toFixed(2)}</td>
+                    <td>${formatCurrency(item.price || 0)}</td>
+                    <td>${formatCurrency(item.total || 0)}</td>
                 </tr>
             `;
         });
@@ -194,9 +194,9 @@ function renderOrderDetails(order) {
                 </div>
                 <div class="col-md-6">
                     <h5>Payment</h5>
-                    <p><strong>Subtotal:</strong> $${parseFloat(order.subtotal || 0).toFixed(2)}</p>
-                    <p><strong>Tax:</strong> $${parseFloat(order.tax || 0).toFixed(2)}</p>
-                    <p><strong>Total:</strong> <strong class="fs-5">$${parseFloat(order.total_amount || 0).toFixed(2)}</strong></p>
+                    <p><strong>Subtotal:</strong> ${formatCurrency(order.subtotal || 0)}</p>
+                    <p><strong>Tax:</strong> ${formatCurrency(order.tax || 0)}</p>
+                    <p><strong>Total:</strong> <strong class="fs-5">${formatCurrency(order.total_amount || 0)}</strong></p>
                     <p><strong>Payment Method:</strong> ${order.payment_method || 'N/A'}</p>
                 </div>
             </div>
@@ -224,11 +224,16 @@ function prepareReceiptData(order) {
             onSuccess: function(response) {
                 if (response.success && response.data) {
                     const settings = response.data;
-                    currency = settings.currency || '₹';
+                    currency = settings.currency || globalCurrency || '₹';
                     if (settings.shop_name) shopName = settings.shop_name;
                     if (settings.shop_address) shopAddress = settings.shop_address;
                     if (settings.shop_phone) shopPhone = settings.shop_phone;
                     if (settings.receipt_footer_message) footerMessage = settings.receipt_footer_message;
+                    
+                    // Update global currency
+                    if (settings.currency) {
+                        globalCurrency = settings.currency;
+                    }
                     
                     updateReceiptDisplay();
                 }
@@ -267,16 +272,14 @@ function prepareReceiptData(order) {
         if (order.order_items && order.order_items.length > 0) {
             order.order_items.forEach(function(item) {
                 const itemName = (item.item?.name || 'N/A').toUpperCase();
-                const price = parseFloat(item.price || 0).toFixed(2);
                 const qty = item.quantity || 1;
-                const total = parseFloat(item.total || 0).toFixed(2);
                 
                 itemsHtml += `
                     <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 5px; padding: 3px 0; font-size: 11px; border-bottom: 1px dotted #ccc;">
                         <div style="word-break: break-word;">${itemName}</div>
-                        <div style="text-align: right;">${currency}${price}</div>
+                        <div style="text-align: right;">${formatCurrency(item.price || 0)}</div>
                         <div style="text-align: center;">${qty}</div>
-                        <div style="text-align: right;">${currency}${total}</div>
+                        <div style="text-align: right;">${formatCurrency(item.total || 0)}</div>
                     </div>
                 `;
             });
@@ -290,6 +293,9 @@ function prepareReceiptData(order) {
         
         // Calculate tax rate percentage
         const taxRate = subtotal > 0 ? ((tax / subtotal) * 100).toFixed(1) : '0';
+        
+        // Update currency symbols
+        $('#receiptCurrency, #receiptCurrency2, #receiptCurrency3').text(currency);
         
         $('#receiptSubtotal').text(subtotal.toFixed(2));
         $('#receiptTaxRate').text(taxRate);

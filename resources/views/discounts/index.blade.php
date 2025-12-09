@@ -169,7 +169,7 @@ function renderDiscounts(discounts) {
     
     let html = '';
     discounts.forEach(function(discount) {
-        const valueText = discount.type === 'percentage' ? `${discount.value}%` : `$${discount.value}`;
+        const valueText = discount.type === 'percentage' ? `${discount.value}%` : formatCurrency(discount.value);
         const statusClass = discount.is_active ? 'success' : 'secondary';
         html += `
             <tr>

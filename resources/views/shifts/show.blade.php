@@ -64,11 +64,11 @@ function renderShiftDetails(shift) {
             </div>
             <div class="col-md-6 mb-3">
                 <label class="text-muted small">Opening Balance</label>
-                <p class="mb-0 fw-bold">$${parseFloat(shift.opening_balance || 0).toFixed(2)}</p>
+                <p class="mb-0 fw-bold">${formatCurrency(shift.opening_balance || 0)}</p>
             </div>
             <div class="col-md-6 mb-3">
                 <label class="text-muted small">Closing Balance</label>
-                <p class="mb-0">${shift.closing_balance ? '$' + parseFloat(shift.closing_balance).toFixed(2) : 'N/A'}</p>
+                <p class="mb-0">${shift.closing_balance ? formatCurrency(shift.closing_balance) : 'N/A'}</p>
             </div>
             <div class="col-md-12 mb-3">
                 <label class="text-muted small">Notes</label>
