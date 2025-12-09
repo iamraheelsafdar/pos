@@ -207,6 +207,9 @@ function renderOrderDetails(order) {
     $('#orderDetails').html(html);
 }
 
+// Store shop settings globally for receipt
+let shopSettings = null;
+
 function prepareReceiptData(order) {
     // Load shop settings for currency and shop info
     const shopId = getShopId();
@@ -223,6 +226,7 @@ function prepareReceiptData(order) {
             method: 'GET',
             onSuccess: function(response) {
                 if (response.success && response.data) {
+                    shopSettings = response.data;
                     const settings = response.data;
                     currency = settings.currency || globalCurrency || '₹';
                     if (settings.shop_name) shopName = settings.shop_name;
@@ -291,8 +295,22 @@ function prepareReceiptData(order) {
         const tax = parseFloat(order.tax || 0);
         const total = parseFloat(order.total_amount || 0);
         
-        // Calculate tax rate percentage
-        const taxRate = subtotal > 0 ? ((tax / subtotal) * 100).toFixed(1) : '0';
+        // Get actual tax rate from shop settings based on payment method
+        let taxRate = '0';
+        if (shopSettings && shopSettings.tax_enabled && subtotal > 0) {
+            const paymentMethod = order.payment_method || 'cash';
+            switch(paymentMethod) {
+                case 'card':
+                    taxRate = parseFloat(shopSettings.tax_rate_card || 0).toFixed(1);
+                    break;
+                case 'cash':
+                    taxRate = parseFloat(shopSettings.tax_rate_cash || 0).toFixed(1);
+                    break;
+                case 'wallet':
+                    taxRate = parseFloat(shopSettings.tax_rate_wallet || 0).toFixed(1);
+                    break;
+            }
+        }
         
         // Update currency symbols
         $('#receiptCurrency, #receiptCurrency2, #receiptCurrency3').text(currency);

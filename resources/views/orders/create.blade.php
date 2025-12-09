@@ -46,9 +46,13 @@
                     </div>
                     <div class="mb-3">
                         <label for="customerSelect" class="form-label">Customer</label>
-                        <select class="form-select" id="customerSelect">
+                        <select class="form-select mb-2" id="customerSelect">
                             <option value="">Walk-in Customer</option>
                         </select>
+                        <div class="text-muted small mb-2">OR</div>
+                        <input type="text" class="form-control mb-2" id="customerName" placeholder="Customer Name (optional)">
+                        <input type="text" class="form-control" id="customerPhone" placeholder="Customer Phone (optional)">
+                        <small class="text-muted">If name/phone provided, customer will be created automatically</small>
                     </div>
                     <div class="mb-3" id="tableSelectContainer" style="display: none;">
                         <label for="tableSelect" class="form-label">Table</label>
@@ -140,13 +144,20 @@ waitForDependencies(function() {
     });
     
     // Show/hide table selection based on order type
-    $('#orderType').on('change', function() {
-        if ($(this).val() === 'dine_in') {
+    function toggleTableField() {
+        if ($('#orderType').val() === 'dine_in') {
             $('#tableSelectContainer').slideDown();
         } else {
             $('#tableSelectContainer').slideUp();
             $('#tableSelect').val('');
         }
+    }
+    
+    // Check on page load
+    toggleTableField();
+    
+    $('#orderType').on('change', function() {
+        toggleTableField();
     });
     
     $('#checkoutBtn').on('click', function() {
@@ -259,16 +270,53 @@ function addToOrder(itemId, itemName, price) {
     updateOrderSummary();
 }
 
+// Store shop settings for tax calculation
+let shopSettings = null;
+
+function loadShopSettings() {
+    const shopId = getShopId();
+    if (!shopId) return;
+    
+    apiCall({
+        url: `/api/shop-settings?shop_id=${shopId}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                shopSettings = response.data;
+                updateOrderSummary();
+            }
+        }
+    });
+}
+
 function updateOrderSummary() {
     let subtotal = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    // Tax will be calculated on server based on payment method and settings
-    // For preview, we'll show 0 and it will be calculated on checkout
+    
+    // Calculate tax based on payment method and shop settings
     let tax = 0;
+    let taxRate = 0;
+    
+    if (shopSettings && shopSettings.tax_enabled) {
+        const paymentMethod = $('#paymentMethod').val() || 'cash';
+        switch(paymentMethod) {
+            case 'card':
+                taxRate = parseFloat(shopSettings.tax_rate_card || 0);
+                break;
+            case 'cash':
+                taxRate = parseFloat(shopSettings.tax_rate_cash || 0);
+                break;
+            case 'wallet':
+                taxRate = parseFloat(shopSettings.tax_rate_wallet || 0);
+                break;
+        }
+        tax = subtotal * (taxRate / 100);
+    }
+    
     let total = subtotal + tax;
     
     $('#subtotal').text(formatCurrency(subtotal));
-    $('#tax').text(formatCurrency(tax) + ' (calculated on checkout)');
-    $('#total').text(formatCurrency(subtotal) + ' + tax');
+    $('#tax').text(formatCurrency(tax) + (taxRate > 0 ? ` (${taxRate}%)` : ''));
+    $('#total').text(formatCurrency(total));
     
     let html = '';
     orderItems.forEach(function(item, index) {
@@ -340,10 +388,14 @@ function createOrder() {
     
     // Get form values
     const orderType = $('#orderType').val();
-    const customerId = $('#customerSelect').val() || null;
+    let customerId = $('#customerSelect').val() || null;
+    const customerName = $('#customerName').val()?.trim() || null;
+    const customerPhone = $('#customerPhone').val()?.trim() || null;
     const tableId = $('#tableSelect').val() || null;
     const paymentMethod = $('#paymentMethod').val();
     const notes = $('#orderNotes').val() || null;
+    
+    // If customer name/phone provided but no customer selected, backend will create customer
     
     if (!orderType) {
         Toast.error('Please select an order type');
@@ -364,6 +416,8 @@ function createOrder() {
         cashier_id: user ? user.id : null,
         type: orderType,
         customer_id: customerId,
+        customer_name: customerName,
+        customer_phone: customerPhone,
         table_id: tableId,
         payment_method: paymentMethod,
         notes: notes,

@@ -79,11 +79,37 @@ class OrderService implements OrderServiceInterface
     public function create(OrderDTO $dto): Order
     {
         return DB::transaction(function () use ($dto) {
+            // Auto-create customer if name/phone provided but customer_id is null
+            $customerId = $dto->customerId;
+            if (!$customerId && ($dto->customerName || $dto->customerPhone)) {
+                // Check if customer already exists by phone
+                if ($dto->customerPhone) {
+                    $existingCustomer = \App\Models\Customer::where('shop_id', $dto->shopId)
+                        ->where('phone', $dto->customerPhone)
+                        ->first();
+                    
+                    if ($existingCustomer) {
+                        $customerId = $existingCustomer->id;
+                    }
+                }
+                
+                // Create new customer if not found
+                if (!$customerId) {
+                    $customer = \App\Models\Customer::create([
+                        'id' => (string) Str::uuid(),
+                        'shop_id' => $dto->shopId,
+                        'name' => $dto->customerName ?? 'Walk-in Customer',
+                        'phone' => $dto->customerPhone,
+                    ]);
+                    $customerId = $customer->id;
+                }
+            }
+            
             $order = Order::create([
                 'id' => (string) Str::uuid(),
                 'shop_id' => $dto->shopId,
                 'cashier_id' => $dto->cashierId,
-                'customer_id' => $dto->customerId,
+                'customer_id' => $customerId,
                 'table_id' => $dto->tableId,
                 'discount_id' => $dto->discountId,
                 'shift_id' => $dto->shiftId,

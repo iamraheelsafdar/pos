@@ -21,7 +21,6 @@
                     <thead class="table-light">
                         <tr>
                             <th>Name</th>
-                            <th>Email</th>
                             <th>Phone</th>
                             <th>Total Orders</th>
                             <th>Total Spent</th>
@@ -56,10 +55,6 @@
                     <div class="mb-3">
                         <label class="form-label">Name *</label>
                         <input type="text" class="form-control" id="customerName" name="name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" class="form-control" id="customerEmail" name="email">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Phone</label>
@@ -117,7 +112,7 @@ function loadCustomers(page = 1) {
 
 function renderCustomers(customers) {
     if (customers.length === 0) {
-        $('#customersTable tbody').html('<tr><td colspan="6" class="text-center text-muted py-4">No customers found</td></tr>');
+        $('#customersTable tbody').html('<tr><td colspan="5" class="text-center text-muted py-4">No customers found</td></tr>');
         return;
     }
     
@@ -125,7 +120,6 @@ function renderCustomers(customers) {
     customers.forEach(function(customer) {
         html += '<tr>' +
             '<td><strong>' + customer.name + '</strong></td>' +
-            '<td>' + (customer.email || 'N/A') + '</td>' +
             '<td>' + (customer.phone || 'N/A') + '</td>' +
             '<td>' + (customer.total_orders || 0) + '</td>' +
             '<td><strong>' + formatCurrency(customer.total_spent || 0) + '</strong></td>' +
@@ -148,7 +142,6 @@ function renderCustomers(customers) {
 function createCustomer() {
     const formData = {
         name: $('#customerName').val(),
-        email: $('#customerEmail').val() || null,
         phone: $('#customerPhone').val() || null,
         shop_id: '{{ auth()->user()->shop_id }}'
     };
@@ -182,7 +175,6 @@ function editCustomer(id) {
                 const customer = response.data;
                 // Populate form
                 $('#customerName').val(customer.name);
-                $('#customerEmail').val(customer.email || '');
                 $('#customerPhone').val(customer.phone || '');
                 
                 // Change modal title and button
@@ -210,7 +202,6 @@ function updateCustomer(id) {
     const customerData = {
         name: $('#customerName').val(),
         shop_id: shopId,
-        email: $('#customerEmail').val() || null,
         phone: $('#customerPhone').val() || null
     };
     
