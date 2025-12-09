@@ -139,6 +139,25 @@ waitForDependencies(function() {
     loadItems();
     loadCustomers();
     loadTables();
+    loadShopSettings();
+    
+    // Update summary when payment method changes
+    $('#paymentMethod').on('change', function() {
+        updateOrderSummary();
+    });
+    
+    // Show customer name/phone fields when "Call Order" is selected
+    $('#customerSelect').on('change', function() {
+        if ($(this).val() === 'call_order') {
+            $('#customerName').closest('.mb-3').find('.text-muted').text('Required for call orders');
+            $('#customerName').attr('required', true);
+            $('#customerPhone').attr('required', true);
+        } else {
+            $('#customerName').removeAttr('required');
+            $('#customerPhone').removeAttr('required');
+            $('#customerName').closest('.mb-3').find('.text-muted').text('If name/phone provided, customer will be created automatically');
+        }
+    });
     
     $('#searchItems').on('keyup', function() {
         filterItems($(this).val());
@@ -194,6 +213,7 @@ function loadCustomers() {
 
 function renderCustomers() {
     let html = '<option value="">Walk-in Customer</option>';
+    html += '<option value="call_order">Call Order</option>';
     customers.forEach(function(customer) {
         html += `<option value="${customer.id}">${customer.name}${customer.phone ? ' - ' + customer.phone : ''}</option>`;
     });
@@ -268,12 +288,7 @@ function addToOrder(itemId, itemName, price) {
             quantity: 1
         });
     }
-    // Wait a bit for shopSettings to load if not yet loaded
-    if (!shopSettings) {
-        setTimeout(updateOrderSummary, 100);
-    } else {
-        updateOrderSummary();
-    }
+    updateOrderSummary();
 }
 
 // Store shop settings for tax calculation

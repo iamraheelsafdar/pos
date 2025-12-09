@@ -23,7 +23,9 @@ class ShopSetting extends Model
         'tax_enabled',
         'shop_name',
         'shop_address',
+        'shop_addresses',
         'shop_phone',
+        'shop_phones',
         'shop_email',
         'receipt_footer_message',
     ];
@@ -33,6 +35,8 @@ class ShopSetting extends Model
         'tax_rate_card' => 'decimal:2',
         'tax_rate_wallet' => 'decimal:2',
         'tax_enabled' => 'boolean',
+        'shop_addresses' => 'array',
+        'shop_phones' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

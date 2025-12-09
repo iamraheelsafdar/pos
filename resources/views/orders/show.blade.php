@@ -21,36 +21,38 @@
 
     <!-- Print Receipt Section (Hidden by default) -->
     <div id="printReceipt" style="display: none;">
-        <div class="receipt-container" style="max-width: 300px; margin: 0 auto; padding: 20px; font-family: 'Courier New', monospace; font-size: 12px;">
-            <!-- Restaurant Header -->
+        <div class="receipt-container" style="width: 80mm; margin: 0 auto; padding: 10px; font-family: 'Consolas', 'Courier New', monospace; font-size: 10px;">
             <div class="text-center mb-2">
-                <h3 style="margin: 0; font-weight: bold; font-size: 18px;" id="receiptShopName">SHOP NAME</h3>
-                <p style="margin: 5px 0; font-size: 11px;" id="receiptShopAddress">Shop Address</p>
+                <h4 style="margin-bottom: 5px; text-transform: uppercase; font-size: 14px;" id="receiptShopName">THE GARDEN RESTAURANT</h4>
+                <p style="margin-bottom: 3px; font-size: 9px;" id="receiptShopAddress">Urban Estate, Phase II, Jalandhar-144001</p>
+                <p style="margin-bottom: 3px; font-size: 9px;" id="receiptShopPhone"></p>
             </div>
+            <div style="border-top: 1px dashed #000; margin: 8px 0;"></div>
+            <div class="text-center" style="font-weight: bold; margin-bottom: 8px; font-size: 12px;">RECEIPT</div>
             
-            <!-- Dashed Line -->
-            <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
-            
-            <!-- RECEIPT Label -->
-            <div class="text-center mb-2">
-                <strong style="font-size: 14px;">RECEIPT</strong>
-            </div>
-            
-            <!-- Order Details Row -->
-            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px;">
-                <div>
-                    <div>Name: <span id="receiptCustomer">Walk-in</span></div>
-                    <div>Table: <span id="receiptTable">-</span></div>
+            <!-- Order Info - Horizontal Layout -->
+            <div style="font-size: 9px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span>Name:</span>
+                    <span id="receiptCustomer" style="font-weight: bold; text-align: right; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Walk-in</span>
                 </div>
-                <div style="text-align: right;">
-                    <div>Invoice No: <span id="receiptOrderNumber">-</span></div>
-                    <div>Date: <span id="receiptDate">-</span></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span>Table:</span>
+                    <span id="receiptTable" style="text-align: right;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span>Invoice No:</span>
+                    <span id="receiptOrderNumber" style="font-weight: bold; font-size: 11px; white-space: nowrap; text-align: right;">-</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span>Date:</span>
+                    <span id="receiptDate" style="text-align: right;">-</span>
                 </div>
             </div>
             
             <!-- Items Table Header -->
-            <div style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 5px 0; margin: 10px 0; font-weight: bold; font-size: 11px;">
-                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 5px;">
+            <div style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 5px 0; margin: 8px 0; font-weight: bold; font-size: 9px;">
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3px;">
                     <div>Item</div>
                     <div style="text-align: right;">Price</div>
                     <div style="text-align: center;">Qty</div>
@@ -59,34 +61,34 @@
             </div>
             
             <!-- Items List -->
-            <div id="receiptItems" style="margin-bottom: 10px;"></div>
+            <div id="receiptItems" style="margin-bottom: 8px; font-size: 9px;"></div>
             
             <!-- Summary Section -->
-            <div style="border-top: 1px solid #000; padding-top: 10px; font-size: 11px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+            <div style="border-top: 1px dashed #000; padding-top: 6px; font-size: 9px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
                     <span>Sub-Total:</span>
                     <span><span id="receiptCurrency">₹</span><span id="receiptSubtotal">0.00</span></span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
                     <span>GST (<span id="receiptTaxRate">0</span>%):</span>
                     <span><span id="receiptCurrency2">₹</span><span id="receiptGST">0.00</span></span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                     <span>Mode:</span>
                     <span id="receiptPaymentMethod">Cash</span>
                 </div>
-                <div style="border-top: 1px dashed #000; padding-top: 5px; margin-top: 5px; font-weight: bold; display: flex; justify-content: space-between;">
+                <div style="border-top: 1px dashed #000; padding-top: 4px; margin-top: 4px; font-weight: bold; display: flex; justify-content: space-between; font-size: 10px;">
                     <span>Total:</span>
                     <span><span id="receiptCurrency3">₹</span><span id="receiptTotal">0.00</span></span>
                 </div>
             </div>
             
             <!-- Footer -->
-            <div style="border-top: 1px dashed #000; margin-top: 15px; padding-top: 10px; text-align: center;">
-                <div style="font-weight: bold; margin-bottom: 5px; font-size: 11px;" id="receiptFooterMessage">**SAVE PAPER SAVE NATURE !!**</div>
-                <div style="font-size: 10px;">Time: <span id="receiptTime">-</span></div>
+            <div style="border-top: 1px dashed #000; margin-top: 10px; padding-top: 8px; text-align: center;">
+                <div style="font-weight: bold; margin-bottom: 3px; font-size: 9px;" id="receiptFooterMessage">**SAVE PAPER SAVE NATURE !!**</div>
+                <div style="font-size: 8px;">Time: <span id="receiptTime">-</span></div>
             </div>
-            <div style="border-top: 1px dashed #000; margin-top: 10px;"></div>
+            <div style="border-top: 1px dashed #000; margin-top: 8px;"></div>
         </div>
     </div>
 
@@ -189,6 +191,7 @@ function renderOrderDetails(order) {
                     <h5>Order Information</h5>
                     <p><strong>Order #:</strong> ${order.order_number || order.id}</p>
                     <p><strong>Customer:</strong> ${order.customer?.name || order.customer_name || 'Walk-in'}</p>
+                    <p><strong>Phone:</strong> ${order.customer?.phone || order.customer_phone || 'N/A'}</p>
                     <p><strong>Type:</strong> ${order.type || 'N/A'}</p>
                     <p><strong>Status:</strong> <span class="badge bg-${statusClass}" id="currentStatusBadge">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></p>
                 </div>
@@ -231,8 +234,18 @@ function prepareReceiptData(order) {
                     const settings = response.data;
                     currency = settings.currency || globalCurrency || '₹';
                     if (settings.shop_name) shopName = settings.shop_name;
-                    if (settings.shop_address) shopAddress = settings.shop_address;
-                    if (settings.shop_phone) shopPhone = settings.shop_phone;
+                    // Handle multiple addresses - use first one
+                    if (settings.shop_addresses && Array.isArray(settings.shop_addresses) && settings.shop_addresses.length > 0) {
+                        shopAddress = settings.shop_addresses[0];
+                    } else if (settings.shop_address) {
+                        shopAddress = settings.shop_address;
+                    }
+                    // Handle multiple phones - use first one
+                    if (settings.shop_phones && Array.isArray(settings.shop_phones) && settings.shop_phones.length > 0) {
+                        shopPhone = settings.shop_phones[0];
+                    } else if (settings.shop_phone) {
+                        shopPhone = settings.shop_phone;
+                    }
                     if (settings.receipt_footer_message) footerMessage = settings.receipt_footer_message;
                     
                     // Update global currency
@@ -254,19 +267,28 @@ function prepareReceiptData(order) {
     function updateReceiptDisplay() {
         // Get shop information
         $('#receiptShopName').text(shopName.toUpperCase());
-        $('#receiptShopAddress').text(shopAddress);
-        $('#receiptShopPhone').text(shopPhone);
+        $('#receiptShopAddress').text(shopAddress || '');
+        $('#receiptShopPhone').text(shopPhone || '');
         
         // Set currency
         $('#receiptCurrency, #receiptCurrency2, #receiptCurrency3').text(currency);
         
         // Order information
-        $('#receiptOrderNumber').text(order.order_number || order.id);
+        const orderNumber = order.order_number || order.id;
+        $('#receiptOrderNumber').text(orderNumber);
         const orderDate = new Date(order.created_at);
         const dateStr = orderDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         $('#receiptDate').text(dateStr);
-        $('#receiptCustomer').text(order.customer?.name || order.customer_name || 'Walk-in');
-        $('#receiptTable').text(order.table ? '#' + (order.table.name || order.table_id) : '-');
+        const customerName = order.customer?.name || order.customer_name || 'Walk-in';
+        $('#receiptCustomer').text(customerName);
+        // Fix table display - check if table exists and get name properly
+        let tableName = '-';
+        if (order.table) {
+            tableName = order.table.name || (order.table_id ? 'Table #' + order.table_id : '-');
+        } else if (order.table_id) {
+            tableName = 'Table #' + order.table_id;
+        }
+        $('#receiptTable').text(tableName);
         
         // Format time
         const timeStr = orderDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -280,8 +302,8 @@ function prepareReceiptData(order) {
                 const qty = item.quantity || 1;
                 
                 itemsHtml += `
-                    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 5px; padding: 3px 0; font-size: 11px; border-bottom: 1px dotted #ccc;">
-                        <div style="word-break: break-word;">${itemName}</div>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3px; padding: 2px 0; font-size: 9px; border-bottom: 1px dotted #ccc;">
+                        <div style="word-break: break-word; overflow: hidden; text-overflow: ellipsis;">${itemName}</div>
                         <div style="text-align: right;">${formatCurrency(item.price || 0)}</div>
                         <div style="text-align: center;">${qty}</div>
                         <div style="text-align: right;">${formatCurrency(item.total || 0)}</div>

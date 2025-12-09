@@ -44,7 +44,9 @@ class ShopSettingController extends Controller
                 'tax_enabled' => true,
                 'shop_name' => null,
                 'shop_address' => null,
+                'shop_addresses' => [],
                 'shop_phone' => null,
+                'shop_phones' => [],
                 'shop_email' => null,
                 'receipt_footer_message' => null,
             ]);
@@ -70,7 +72,11 @@ class ShopSettingController extends Controller
             'tax_enabled' => 'nullable|boolean',
             'shop_name' => 'nullable|string|max:255',
             'shop_address' => 'nullable|string',
+            'shop_addresses' => 'nullable|array',
+            'shop_addresses.*' => 'nullable|string',
             'shop_phone' => 'nullable|string|max:50',
+            'shop_phones' => 'nullable|array',
+            'shop_phones.*' => 'nullable|string|max:50',
             'shop_email' => 'nullable|email|max:255',
             'receipt_footer_message' => 'nullable|string',
         ]);
@@ -90,10 +96,27 @@ class ShopSettingController extends Controller
             'tax_enabled',
             'shop_name',
             'shop_address',
+            'shop_addresses',
             'shop_phone',
+            'shop_phones',
             'shop_email',
             'receipt_footer_message',
         ]);
+        
+        // Convert arrays to JSON if provided
+        if (isset($data['shop_addresses']) && is_array($data['shop_addresses'])) {
+            $data['shop_addresses'] = array_filter($data['shop_addresses']); // Remove empty values
+            if (empty($data['shop_addresses'])) {
+                $data['shop_addresses'] = null;
+            }
+        }
+        
+        if (isset($data['shop_phones']) && is_array($data['shop_phones'])) {
+            $data['shop_phones'] = array_filter($data['shop_phones']); // Remove empty values
+            if (empty($data['shop_phones'])) {
+                $data['shop_phones'] = null;
+            }
+        }
         
         if ($settings) {
             $settings->update($data);

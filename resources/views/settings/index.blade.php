@@ -77,13 +77,33 @@
                                 <label class="form-label">Shop Name</label>
                                 <input type="text" class="form-control" id="shopName" placeholder="Your Shop Name">
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Shop Phone</label>
-                                <input type="text" class="form-control" id="shopPhone" placeholder="+1234567890">
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Shop Addresses</label>
+                                <div id="addressesContainer">
+                                    <div class="input-group mb-2">
+                                        <input type="text" class="form-control address-input" placeholder="Enter address">
+                                        <button type="button" class="btn btn-outline-danger" onclick="removeAddress(this)" style="display: none;">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addAddress()">
+                                    <i class="bi bi-plus-circle me-1"></i>Add Another Address
+                                </button>
                             </div>
                             <div class="col-12 mb-3">
-                                <label class="form-label">Shop Address</label>
-                                <textarea class="form-control" id="shopAddress" rows="2" placeholder="Full address"></textarea>
+                                <label class="form-label">Shop Phone Numbers</label>
+                                <div id="phonesContainer">
+                                    <div class="input-group mb-2">
+                                        <input type="text" class="form-control phone-input" placeholder="Enter phone number">
+                                        <button type="button" class="btn btn-outline-danger" onclick="removePhone(this)" style="display: none;">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addPhone()">
+                                    <i class="bi bi-plus-circle me-1"></i>Add Another Phone
+                                </button>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Shop Email</label>
@@ -141,8 +161,29 @@ function loadSettings() {
                 // Update global currency
                 globalCurrency = currency;
                 $('#shopName').val(settings.shop_name || '');
-                $('#shopAddress').val(settings.shop_address || '');
-                $('#shopPhone').val(settings.shop_phone || '');
+                
+                // Load addresses (support both old and new format)
+                const addresses = settings.shop_addresses || (settings.shop_address ? [settings.shop_address] : []);
+                $('#addressesContainer').empty();
+                if (addresses.length === 0) {
+                    addAddress();
+                } else {
+                    addresses.forEach(function(addr) {
+                        addAddress(addr);
+                    });
+                }
+                
+                // Load phones (support both old and new format)
+                const phones = settings.shop_phones || (settings.shop_phone ? [settings.shop_phone] : []);
+                $('#phonesContainer').empty();
+                if (phones.length === 0) {
+                    addPhone();
+                } else {
+                    phones.forEach(function(phone) {
+                        addPhone(phone);
+                    });
+                }
+                
                 $('#shopEmail').val(settings.shop_email || '');
                 $('#receiptFooterMessage').val(settings.receipt_footer_message || '');
             } else {
@@ -160,6 +201,24 @@ function saveSettings() {
         return;
     }
     
+    // Collect addresses
+    const addresses = [];
+    $('#addressesContainer .address-input').each(function() {
+        const val = $(this).val()?.trim();
+        if (val) {
+            addresses.push(val);
+        }
+    });
+    
+    // Collect phones
+    const phones = [];
+    $('#phonesContainer .phone-input').each(function() {
+        const val = $(this).val()?.trim();
+        if (val) {
+            phones.push(val);
+        }
+    });
+    
     const data = {
         shop_id: shopId,
         tax_enabled: $('#taxEnabled').is(':checked'),
@@ -168,8 +227,8 @@ function saveSettings() {
         tax_rate_wallet: parseFloat($('#taxRateWallet').val()) || 0,
         currency: $('#currency').val() || '₹',
         shop_name: $('#shopName').val() || null,
-        shop_address: $('#shopAddress').val() || null,
-        shop_phone: $('#shopPhone').val() || null,
+        shop_addresses: addresses.length > 0 ? addresses : null,
+        shop_phones: phones.length > 0 ? phones : null,
         shop_email: $('#shopEmail').val() || null,
         receipt_footer_message: $('#receiptFooterMessage').val() || null,
     };
@@ -189,6 +248,51 @@ function saveSettings() {
             }
         }
     });
+}
+
+function addAddress(value = '') {
+    const container = $('#addressesContainer');
+    const count = container.find('.address-input').length;
+    const html = `
+        <div class="input-group mb-2">
+            <input type="text" class="form-control address-input" placeholder="Enter address" value="${value}">
+            <button type="button" class="btn btn-outline-danger" onclick="removeAddress(this)" ${count === 0 ? 'style="display: none;"' : ''}>
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.append(html);
+    updateRemoveButtons('#addressesContainer');
+}
+
+function removeAddress(btn) {
+    $(btn).closest('.input-group').remove();
+    updateRemoveButtons('#addressesContainer');
+}
+
+function addPhone(value = '') {
+    const container = $('#phonesContainer');
+    const count = container.find('.phone-input').length;
+    const html = `
+        <div class="input-group mb-2">
+            <input type="text" class="form-control phone-input" placeholder="Enter phone number" value="${value}">
+            <button type="button" class="btn btn-outline-danger" onclick="removePhone(this)" ${count === 0 ? 'style="display: none;"' : ''}>
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.append(html);
+    updateRemoveButtons('#phonesContainer');
+}
+
+function removePhone(btn) {
+    $(btn).closest('.input-group').remove();
+    updateRemoveButtons('#phonesContainer');
+}
+
+function updateRemoveButtons(container) {
+    const count = $(container).find('.address-input, .phone-input').length;
+    $(container).find('.btn-outline-danger').toggle(count > 1);
 }
 </script>
 @endpush
