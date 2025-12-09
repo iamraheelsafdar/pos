@@ -14,6 +14,19 @@ class ShopResource extends JsonResource
      */
     public function toArray($request): array
     {
+        // Handle case where resource might be a string (ID), null, or not a model
+        if (!is_object($this->resource) || is_string($this->resource) || $this->resource === null) {
+            if (is_string($this->resource)) {
+                return ['id' => $this->resource];
+            }
+            return [];
+        }
+        
+        // Ensure we have a valid model before accessing properties
+        if (!isset($this->resource->id)) {
+            return [];
+        }
+        
         return [
             'id' => $this->id,
             'name' => $this->name,

@@ -18,5 +18,16 @@ class ShopController extends Controller
     {
         return view('shops.index');
     }
+
+    /**
+     * Show shop details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('shops.show', ['id' => $id]);
+    }
 }
 

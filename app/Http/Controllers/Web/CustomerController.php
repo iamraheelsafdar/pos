@@ -18,5 +18,16 @@ class CustomerController extends Controller
     {
         return view('customers.index');
     }
+
+    /**
+     * Show customer details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('customers.show', ['id' => $id]);
+    }
 }
 

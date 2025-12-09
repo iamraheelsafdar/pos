@@ -38,6 +38,59 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Supplier Modal -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1" aria-labelledby="addSupplierModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addSupplierModalLabel">New Supplier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="supplierForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="supplierName" class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="supplierName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contactPerson" class="form-label">Contact Person</label>
+                        <input type="text" class="form-control" id="contactPerson" name="contact_person">
+                    </div>
+                    <div class="mb-3">
+                        <label for="supplierEmail" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="supplierEmail" name="email">
+                    </div>
+                    <div class="mb-3">
+                        <label for="supplierPhone" class="form-label">Phone</label>
+                        <input type="text" class="form-control" id="supplierPhone" name="phone">
+                    </div>
+                    <div class="mb-3">
+                        <label for="supplierAddress" class="form-label">Address</label>
+                        <textarea class="form-control" id="supplierAddress" name="address" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="supplierNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="supplierNotes" name="notes" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="supplierActive" name="is_active" checked>
+                            <label class="form-check-label" for="supplierActive">
+                                Active
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Supplier</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -46,15 +99,29 @@
 <script>
 waitForDependencies(function() {
     loadSuppliers();
+    
+    $('#supplierForm').on('submit', function(e) {
+        e.preventDefault();
+        createSupplier();
+    });
 });
 
-function loadSuppliers() {
+let currentPage = 1;
+
+function loadSuppliers(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
     apiCall({
-        url: '/api/suppliers',
+        url: `/api/suppliers?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderSuppliers(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadSuppliers);
+                }
             }
         }
     });
@@ -86,7 +153,44 @@ function renderSuppliers(suppliers) {
     });
     $('#suppliersTable tbody').html(html);
 }
+
+function createSupplier() {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const supplierData = {
+        name: $('#supplierName').val(),
+        shop_id: shopId,
+        contact_person: $('#contactPerson').val() || null,
+        email: $('#supplierEmail').val() || null,
+        phone: $('#supplierPhone').val() || null,
+        address: $('#supplierAddress').val() || null,
+        notes: $('#supplierNotes').val() || null,
+        is_active: $('#supplierActive').is(':checked') ? true : false
+    };
+    
+    apiCall({
+        url: '/api/suppliers',
+        method: 'POST',
+        data: supplierData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addSupplierModal').modal('hide');
+                $('#supplierForm')[0].reset();
+                $('#supplierActive').prop('checked', true);
+                loadSuppliers();
+            }
+        }
+    });
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

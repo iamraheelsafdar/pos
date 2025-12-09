@@ -38,6 +38,80 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Inventory Item Modal -->
+<div class="modal fade" id="addInventoryModal" tabindex="-1" aria-labelledby="addInventoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addInventoryModalLabel">New Inventory Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="inventoryForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="inventoryName" class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="inventoryName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="inventoryUnit" class="form-label">Unit *</label>
+                        <input type="text" class="form-control" id="inventoryUnit" name="unit" placeholder="e.g., kg, liter, piece" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="inventoryStock" class="form-label">Initial Stock *</label>
+                        <input type="number" step="0.01" class="form-control" id="inventoryStock" name="stock" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lowStockAlert" class="form-label">Low Stock Alert</label>
+                        <input type="number" step="0.01" class="form-control" id="lowStockAlert" name="low_stock_alert" min="0">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Adjust Stock Modal -->
+<div class="modal fade" id="adjustStockModal" tabindex="-1" aria-labelledby="adjustStockModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="adjustStockModalLabel">Adjust Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="adjustStockForm">
+                <input type="hidden" id="adjustStockItemId">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="adjustmentType" class="form-label">Type *</label>
+                        <select class="form-select" id="adjustmentType" name="type" required>
+                            <option value="add">Add Stock</option>
+                            <option value="subtract">Subtract Stock</option>
+                            <option value="set">Set Stock</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="adjustmentQuantity" class="form-label">Quantity *</label>
+                        <input type="number" step="0.01" class="form-control" id="adjustmentQuantity" name="quantity" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="adjustmentReason" class="form-label">Reason</label>
+                        <textarea class="form-control" id="adjustmentReason" name="reason" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Adjust Stock</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -46,15 +120,34 @@
 <script>
 waitForDependencies(function() {
     loadInventory();
+    
+    $('#inventoryForm').on('submit', function(e) {
+        e.preventDefault();
+        createInventoryItem();
+    });
+    
+    $('#adjustStockForm').on('submit', function(e) {
+        e.preventDefault();
+        submitStockAdjustment();
+    });
 });
 
-function loadInventory() {
+let currentPage = 1;
+
+function loadInventory(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
     apiCall({
-        url: '/api/inventory',
+        url: `/api/inventory?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderInventory(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadInventory);
+                }
             }
         }
     });
@@ -88,9 +181,66 @@ function renderInventory(items) {
 }
 
 function adjustStock(id) {
-    alert('Stock adjustment functionality will be implemented');
+    $('#adjustStockItemId').val(id);
+    $('#adjustStockModal').modal('show');
+}
+
+function submitStockAdjustment() {
+    const itemId = $('#adjustStockItemId').val();
+    const adjustmentData = {
+        type: $('#adjustmentType').val(),
+        quantity: parseFloat($('#adjustmentQuantity').val()),
+        reason: $('#adjustmentReason').val() || null
+    };
+    
+    apiCall({
+        url: `/api/inventory/${itemId}/adjust-stock`,
+        method: 'POST',
+        data: adjustmentData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#adjustStockModal').modal('hide');
+                $('#adjustStockForm')[0].reset();
+                loadInventory();
+            }
+        }
+    });
+}
+
+function createInventoryItem() {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const inventoryData = {
+        name: $('#inventoryName').val(),
+        shop_id: shopId,
+        unit: $('#inventoryUnit').val(),
+        stock: parseFloat($('#inventoryStock').val()),
+        low_stock_alert: $('#lowStockAlert').val() ? parseFloat($('#lowStockAlert').val()) : null
+    };
+    
+    apiCall({
+        url: '/api/inventory',
+        method: 'POST',
+        data: inventoryData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addInventoryModal').modal('hide');
+                $('#inventoryForm')[0].reset();
+                loadInventory();
+            }
+        }
+    });
 }
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

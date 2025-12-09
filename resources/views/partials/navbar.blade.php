@@ -22,12 +22,12 @@
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <a class="dropdown-item" href="#">
+                            <a class="dropdown-item" href="{{ route('dashboard.profile') }}">
                                 <i class="bi bi-person me-2"></i> Profile
                             </a>
                         </li>
                         <li>
-                            <a class="dropdown-item" href="#">
+                            <a class="dropdown-item" href="{{ route('dashboard.settings') }}">
                                 <i class="bi bi-gear me-2"></i> Settings
                             </a>
                         </li>

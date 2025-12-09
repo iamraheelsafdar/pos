@@ -20,6 +20,7 @@
             Loading...
         </div>
     </div>
+    <div id="paginationContainer" class="mt-3"></div>
 </div>
 
 <!-- Add Category Modal -->
@@ -50,17 +51,39 @@ waitForDependencies(function() {
     
     $('#categoryForm').on('submit', function(e) {
         e.preventDefault();
-        createCategory();
+        const editId = $(this).data('edit-id');
+        if (editId) {
+            updateCategory(editId);
+        } else {
+            createCategory();
+        }
+    });
+    
+    // Reset form when modal is closed
+    $('#addCategoryModal').on('hidden.bs.modal', function() {
+        $('#categoryForm')[0].reset();
+        $('#categoryForm').removeData('edit-id');
+        $('#addCategoryModal .modal-title').text('Add Category');
+        $('#categoryForm button[type="submit"]').text('Create Category');
     });
 });
 
-function loadCategories() {
+let currentPage = 1;
+
+function loadCategories(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
     apiCall({
-        url: '/api/categories',
+        url: `/api/categories?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderCategories(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadCategories);
+                }
             }
         }
     });
@@ -74,16 +97,26 @@ function renderCategories(categories) {
     
     let html = '';
     categories.forEach(function(category) {
-        html += `
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title">${category.name}</h5>
-                        <p class="text-muted small mb-0">${category.items_count || 0} items</p>
-                    </div>
-                </div>
-            </div>
-        `;
+        html += '<div class="col-md-4">' +
+            '<div class="card border-0 shadow-sm">' +
+                '<div class="card-body">' +
+                    '<div class="d-flex justify-content-between align-items-start mb-2">' +
+                        '<div>' +
+                            '<h5 class="card-title mb-1">' + category.name + '</h5>' +
+                            '<p class="text-muted small mb-0">' + (category.items_count || 0) + ' items</p>' +
+                        '</div>' +
+                        '<div class="btn-group">' +
+                            '<button class="btn btn-sm btn-outline-primary" onclick="editCategory(\'' + category.id + '\', \'' + category.name.replace(/'/g, "\\'") + '\')" title="Edit">' +
+                                '<i class="bi bi-pencil"></i>' +
+                            '</button>' +
+                            '<button class="btn btn-sm btn-outline-danger" onclick="deleteCategory(\'' + category.id + '\')" title="Delete">' +
+                                '<i class="bi bi-trash"></i>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
     });
     $('#categoriesList').html(html);
 }
@@ -108,7 +141,78 @@ function createCategory() {
         }
     });
 }
+
+function editCategory(id, name) {
+    // Load category data
+    apiCall({
+        url: `/api/categories/${id}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const category = response.data;
+                // Populate form
+                $('input[name="name"]').val(category.name);
+                
+                // Change modal title and button
+                $('#addCategoryModal .modal-title').text('Edit Category');
+                $('#categoryForm button[type="submit"]').text('Update Category');
+                
+                // Store edit mode
+                $('#categoryForm').data('edit-id', id);
+                
+                // Show modal
+                $('#addCategoryModal').modal('show');
+            }
+        }
+    });
+}
+
+function updateCategory(id) {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const categoryData = {
+        name: $('input[name="name"]').val(),
+        shop_id: shopId
+    };
+    
+    apiCall({
+        url: `/api/categories/${id}`,
+        method: 'PUT',
+        data: categoryData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addCategoryModal').modal('hide');
+                loadCategories();
+            }
+        }
+    });
+}
+
+function deleteCategory(id) {
+    if (!confirm('Are you sure you want to delete this category? This action cannot be undone.')) {
+        return;
+    }
+    
+    apiCall({
+        url: `/api/categories/${id}`,
+        method: 'DELETE',
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                loadCategories();
+            }
+        }
+    });
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

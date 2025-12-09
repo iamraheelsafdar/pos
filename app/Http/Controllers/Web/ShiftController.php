@@ -18,5 +18,16 @@ class ShiftController extends Controller
     {
         return view('shifts.index');
     }
+
+    /**
+     * Show shift details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('shifts.show', ['id' => $id]);
+    }
 }
 

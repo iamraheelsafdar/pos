@@ -18,5 +18,16 @@ class CategoryController extends Controller
     {
         return view('categories.index');
     }
+
+    /**
+     * Show category details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('categories.show', ['id' => $id]);
+    }
 }
 

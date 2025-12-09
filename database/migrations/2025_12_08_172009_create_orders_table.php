@@ -28,7 +28,7 @@ class CreateOrdersTable extends Migration
             $table->decimal('tax', 10, 2);
             $table->decimal('service_charges', 10, 2);
             $table->decimal('total_amount', 10, 2);
-            $table->string('payment_method', 20); // cash, card, wallet
+            $table->string('payment_method', 20)->nullable(); // cash, card, wallet
             $table->string('status', 20); // pending, paid, cancelled
             $table->text('notes')->nullable();
             $table->string('customer_name')->nullable();

@@ -38,23 +38,120 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer"></div>
         </div>
     </div>
 </div>
 
+<!-- Edit Item Modal -->
+<div class="modal fade" id="editItemModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editItemForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editItemId">
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="editItemName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category *</label>
+                        <select class="form-select" id="editItemCategory" required>
+                            <option value="">Select Category</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="editItemDescription" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Price *</label>
+                            <input type="number" step="0.01" class="form-control" id="editItemPrice" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Cost</label>
+                            <input type="number" step="0.01" class="form-control" id="editItemCost">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editItemHasVariants">
+                            <label class="form-check-label" for="editItemHasVariants">
+                                Has Variants
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+
 @push('scripts')
 <script>
+let currentPage = 1;
+let categories = [];
+
 waitForDependencies(function() {
-    loadItems();
+    loadCategories();
+    loadItems(1);
+    
+    $('#editItemForm').on('submit', function(e) {
+        e.preventDefault();
+        updateItem();
+    });
+    
+    $('#editItemModal').on('hidden.bs.modal', function() {
+        $('#editItemForm')[0].reset();
+    });
 });
 
-function loadItems() {
+function loadCategories() {
     apiCall({
-        url: '/api/items',
+        url: '/api/categories',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                categories = response.data.data || [];
+                renderCategoryOptions('#editItemCategory', categories);
+            }
+        }
+    });
+}
+
+function renderCategoryOptions(selector, cats) {
+    let html = '<option value="">Select Category</option>';
+    cats.forEach(function(cat) {
+        html += `<option value="${cat.id}">${cat.name}</option>`;
+    });
+    $(selector).html(html);
+}
+
+function loadItems(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    apiCall({
+        url: `/api/items?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderItems(response.data.data || []);
+                // Pagination can be in meta or pagination key
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadItems);
+                }
             }
         },
         onError: function() {
@@ -79,16 +176,102 @@ function renderItems(items) {
                 <td>$${parseFloat(item.cost || 0).toFixed(2)}</td>
                 <td><span class="badge bg-success">Active</span></td>
                 <td>
-                    <a href="/dashboard/items/${item.id}" class="btn btn-sm btn-outline-primary">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="viewItem('${item.id}')" title="View">
                         <i class="bi bi-eye"></i>
-                    </a>
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning me-1" onclick="editItem('${item.id}')" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteItem('${item.id}')" title="Delete">
+                        <i class="bi bi-trash"></i>
+                    </button>
                 </td>
             </tr>
         `;
     });
     $('#itemsTable tbody').html(html);
 }
+
+function viewItem(id) {
+    window.location.href = '/dashboard/items/' + id;
+}
+
+function editItem(id) {
+    apiCall({
+        url: `/api/items/${id}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const item = response.data;
+                $('#editItemId').val(item.id);
+                $('#editItemName').val(item.name);
+                $('#editItemDescription').val(item.description || '');
+                $('#editItemPrice').val(item.price);
+                $('#editItemCost').val(item.cost || '');
+                $('#editItemHasVariants').prop('checked', item.has_variants || false);
+                
+                // Set category
+                renderCategoryOptions('#editItemCategory', categories);
+                $('#editItemCategory').val(item.category_id || '');
+                
+                $('#editItemModal').modal('show');
+            }
+        }
+    });
+}
+
+function updateItem() {
+    const itemId = $('#editItemId').val();
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const itemData = {
+        name: $('#editItemName').val(),
+        shop_id: shopId,
+        category_id: $('#editItemCategory').val(),
+        description: $('#editItemDescription').val() || null,
+        price: parseFloat($('#editItemPrice').val()),
+        cost: $('#editItemCost').val() ? parseFloat($('#editItemCost').val()) : null,
+        has_variants: $('#editItemHasVariants').is(':checked') ? true : false
+    };
+    
+    apiCall({
+        url: `/api/items/${itemId}`,
+        method: 'PUT',
+        data: itemData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#editItemModal').modal('hide');
+                loadItems(currentPage);
+            }
+        }
+    });
+}
+
+function deleteItem(id) {
+    if (!confirm('Are you sure you want to delete this item?')) {
+        return;
+    }
+    
+    apiCall({
+        url: `/api/items/${id}`,
+        method: 'DELETE',
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                loadItems(currentPage);
+            }
+        }
+    });
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

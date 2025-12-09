@@ -135,5 +135,27 @@ class OrderController extends Controller
             return ResponseHelper::error($e->getMessage(), 400);
         }
     }
+
+    /**
+     * Update order status
+     *
+     * @param Request $request
+     * @param string $id
+     * @return JsonResponse
+     */
+    public function updateStatus(Request $request, string $id): JsonResponse
+    {
+        try {
+            $request->validate([
+                'status' => 'required|string|in:pending,paid,completed,cancelled',
+            ]);
+
+            $order = $this->orderService->updateStatus($id, $request->status);
+            
+            return ResponseHelper::success(new OrderResource($order), 'Order status updated successfully');
+        } catch (\Exception $e) {
+            return ResponseHelper::error($e->getMessage(), 400);
+        }
+    }
 }
 

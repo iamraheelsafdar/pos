@@ -18,5 +18,16 @@ class InventoryController extends Controller
     {
         return view('inventory.index');
     }
+
+    /**
+     * Show inventory item details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('inventory.show', ['id' => $id]);
+    }
 }
 

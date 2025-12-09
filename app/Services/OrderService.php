@@ -80,6 +80,7 @@ class OrderService implements OrderServiceInterface
                 'customer_name' => $dto->customerName,
                 'customer_phone' => $dto->customerPhone,
                 'notes' => $dto->notes,
+                'payment_method' => $dto->paymentMethod ?? 'cash',
                 'status' => 'pending',
                 'subtotal' => 0,
                 'discount' => 0,
@@ -90,11 +91,29 @@ class OrderService implements OrderServiceInterface
 
             $subtotal = 0;
             foreach ($dto->items as $itemData) {
-                $item = Item::findOrFail($itemData['item_id']);
-                $variant = isset($itemData['variant_id']) ? ItemVariant::findOrFail($itemData['variant_id']) : null;
+                // Ensure item_id is a string, not an object
+                $itemId = is_array($itemData) ? ($itemData['item_id'] ?? null) : ($itemData->item_id ?? null);
+                if (is_object($itemId)) {
+                    $itemId = $itemId->id ?? $itemId;
+                }
+                
+                if (!$itemId) {
+                    throw new \InvalidArgumentException('Item ID is required for each order item');
+                }
+                
+                $item = Item::findOrFail($itemId);
+                
+                // Handle variant_id similarly
+                $variantId = null;
+                if (isset($itemData['variant_id']) && $itemData['variant_id']) {
+                    $variantId = is_object($itemData['variant_id']) ? ($itemData['variant_id']->id ?? $itemData['variant_id']) : $itemData['variant_id'];
+                    $variant = ItemVariant::findOrFail($variantId);
+                } else {
+                    $variant = null;
+                }
                 
                 $price = $variant ? $variant->price : $item->price;
-                $quantity = $itemData['quantity'];
+                $quantity = is_array($itemData) ? ($itemData['quantity'] ?? 1) : ($itemData->quantity ?? 1);
                 $total = $price * $quantity;
                 $subtotal += $total;
 
@@ -264,6 +283,24 @@ class OrderService implements OrderServiceInterface
             $customer->increment('total_spent', $order->total_amount);
             $customer->update(['last_visit' => now()]);
         }
+
+        return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
+    }
+
+    /**
+     * Update order status
+     *
+     * @param string $id
+     * @param string $status
+     * @return Order
+     */
+    public function updateStatus(string $id, string $status): Order
+    {
+        $order = Order::findOrFail($id);
+        
+        $order->update([
+            'status' => $status,
+        ]);
 
         return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
     }

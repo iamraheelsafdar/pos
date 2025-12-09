@@ -20,21 +20,90 @@
             Loading...
         </div>
     </div>
+    <div id="paginationContainer" class="mt-3"></div>
+</div>
+
+<!-- Add Table Modal -->
+<div class="modal fade" id="addTableModal" tabindex="-1" aria-labelledby="addTableModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addTableModalLabel">New Table</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="tableForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="tableName" class="form-label">Table Name *</label>
+                        <input type="text" class="form-control" id="tableName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tableCapacity" class="form-label">Capacity *</label>
+                        <input type="number" class="form-control" id="tableCapacity" name="capacity" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tableStatus" class="form-label">Status</label>
+                        <select class="form-select" id="tableStatus" name="status">
+                            <option value="available">Available</option>
+                            <option value="occupied">Occupied</option>
+                            <option value="reserved">Reserved</option>
+                            <option value="maintenance">Maintenance</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tableNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="tableNotes" name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Table</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 @push('scripts')
 <script>
 waitForDependencies(function() {
     loadTables();
+    
+    $('#tableForm').on('submit', function(e) {
+        e.preventDefault();
+        const editId = $(this).data('edit-id');
+        if (editId) {
+            updateTable(editId);
+        } else {
+            createTable();
+        }
+    });
+    
+    // Reset form when modal is closed
+    $('#addTableModal').on('hidden.bs.modal', function() {
+        $('#tableForm')[0].reset();
+        $('#tableForm').removeData('edit-id');
+        $('#addTableModalLabel').text('New Table');
+        $('#tableForm button[type="submit"]').text('Create Table');
+    });
 });
 
-function loadTables() {
+let currentPage = 1;
+
+function loadTables(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
     apiCall({
-        url: '/api/tables',
+        url: `/api/tables?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderTables(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadTables);
+                }
             }
         }
     });
@@ -51,21 +120,139 @@ function renderTables(tables) {
         const statusClass = table.status === 'available' ? 'success' : 
                           table.status === 'occupied' ? 'danger' : 
                           table.status === 'reserved' ? 'warning' : 'secondary';
-        html += `
-            <div class="col-md-3">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body text-center">
-                        <h5 class="card-title">${table.name}</h5>
-                        <p class="text-muted small mb-2">Capacity: ${table.capacity} people</p>
-                        <span class="badge bg-${statusClass}">${(table.status || 'available').charAt(0).toUpperCase() + (table.status || 'available').slice(1)}</span>
-                    </div>
-                </div>
-            </div>
-        `;
+        const statusText = (table.status || 'available').charAt(0).toUpperCase() + (table.status || 'available').slice(1);
+        html += '<div class="col-md-3">' +
+            '<div class="card border-0 shadow-sm">' +
+                '<div class="card-body text-center">' +
+                    '<div class="d-flex justify-content-between align-items-start mb-2">' +
+                        '<h5 class="card-title mb-0">' + table.name + '</h5>' +
+                        '<div class="btn-group btn-group-sm">' +
+                            '<button class="btn btn-outline-primary" onclick="editTable(\'' + table.id + '\')" title="Edit">' +
+                                '<i class="bi bi-pencil"></i>' +
+                            '</button>' +
+                            '<button class="btn btn-outline-danger" onclick="deleteTable(\'' + table.id + '\')" title="Delete">' +
+                                '<i class="bi bi-trash"></i>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<p class="text-muted small mb-2">Capacity: ' + table.capacity + ' people</p>' +
+                    '<span class="badge bg-' + statusClass + '">' + statusText + '</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
     });
     $('#tablesList').html(html);
 }
+
+function createTable() {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const tableData = {
+        name: $('#tableName').val(),
+        shop_id: shopId,
+        capacity: parseInt($('#tableCapacity').val()),
+        status: $('#tableStatus').val() || 'available',
+        notes: $('#tableNotes').val() || null
+    };
+    
+    apiCall({
+        url: '/api/tables',
+        method: 'POST',
+        data: tableData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addTableModal').modal('hide');
+                $('#tableForm')[0].reset();
+                loadTables();
+            }
+        }
+    });
+}
+
+function editTable(id) {
+    // Load table data
+    apiCall({
+        url: `/api/tables/${id}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const table = response.data;
+                // Populate form
+                $('#tableName').val(table.name);
+                $('#tableCapacity').val(table.capacity);
+                $('#tableStatus').val(table.status || 'available');
+                $('#tableNotes').val(table.notes || '');
+                
+                // Change modal title and button
+                $('#addTableModalLabel').text('Edit Table');
+                $('#tableForm button[type="submit"]').text('Update Table');
+                
+                // Store edit mode
+                $('#tableForm').data('edit-id', id);
+                
+                // Show modal
+                $('#addTableModal').modal('show');
+            }
+        }
+    });
+}
+
+function updateTable(id) {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const tableData = {
+        name: $('#tableName').val(),
+        shop_id: shopId,
+        capacity: parseInt($('#tableCapacity').val()),
+        status: $('#tableStatus').val() || 'available',
+        notes: $('#tableNotes').val() || null
+    };
+    
+    apiCall({
+        url: `/api/tables/${id}`,
+        method: 'PUT',
+        data: tableData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addTableModal').modal('hide');
+                loadTables();
+            }
+        }
+    });
+}
+
+function deleteTable(id) {
+    if (!confirm('Are you sure you want to delete this table?')) {
+        return;
+    }
+    
+    apiCall({
+        url: `/api/tables/${id}`,
+        method: 'DELETE',
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                loadTables();
+            }
+        }
+    });
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

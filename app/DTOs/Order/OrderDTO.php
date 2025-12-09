@@ -14,6 +14,7 @@ class OrderDTO
     public ?string $customerName;
     public ?string $customerPhone;
     public ?string $notes;
+    public ?string $paymentMethod;
     public array $items;
 
     /**
@@ -28,6 +29,7 @@ class OrderDTO
      * @param string|null $customerName
      * @param string|null $customerPhone
      * @param string|null $notes
+     * @param string|null $paymentMethod
      */
     public function __construct(
         string $shopId,
@@ -40,7 +42,8 @@ class OrderDTO
         ?string $shiftId = null,
         ?string $customerName = null,
         ?string $customerPhone = null,
-        ?string $notes = null
+        ?string $notes = null,
+        ?string $paymentMethod = null
     ) {
         $this->shopId = $shopId;
         $this->cashierId = $cashierId;
@@ -53,6 +56,7 @@ class OrderDTO
         $this->customerName = $customerName;
         $this->customerPhone = $customerPhone;
         $this->notes = $notes;
+        $this->paymentMethod = $paymentMethod;
     }
 
     /**
@@ -74,7 +78,8 @@ class OrderDTO
             $data['shift_id'] ?? null,
             $data['customer_name'] ?? null,
             $data['customer_phone'] ?? null,
-            $data['notes'] ?? null
+            $data['notes'] ?? null,
+            $data['payment_method'] ?? 'cash'
         );
     }
 }

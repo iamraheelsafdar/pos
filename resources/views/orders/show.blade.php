@@ -14,11 +14,36 @@
         </a>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-            <div id="orderDetails" class="text-center text-muted py-4">
-                <div class="spinner-border" role="status"></div>
-                <p class="mt-2">Loading order details...</p>
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div id="orderDetails" class="text-center text-muted py-4">
+                        <div class="spinner-border" role="status"></div>
+                        <p class="mt-2">Loading order details...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Update Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="orderStatus" class="form-label">Order Status</label>
+                        <select class="form-select" id="orderStatus">
+                            <option value="pending">Pending</option>
+                            <option value="paid">Paid</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary w-100" id="updateStatusBtn" onclick="updateOrderStatus()">
+                        <i class="bi bi-check-circle me-2"></i>Update Status
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -45,8 +70,13 @@ function loadOrderDetails(orderId) {
     });
 }
 
+let currentOrderId = '{{ $id }}';
+
 function renderOrderDetails(order) {
-    const statusClass = order.status === 'completed' ? 'success' : order.status === 'pending' ? 'warning' : 'secondary';
+    const statusClass = order.status === 'completed' ? 'success' : 
+                       order.status === 'paid' ? 'info' : 
+                       order.status === 'cancelled' ? 'danger' : 
+                       'warning';
     let itemsHtml = '';
     if (order.order_items && order.order_items.length > 0) {
         itemsHtml = '<table class="table"><thead><tr><th>Item</th><th>Quantity</th><th>Price</th><th>Total</th></tr></thead><tbody>';
@@ -63,6 +93,9 @@ function renderOrderDetails(order) {
         itemsHtml += '</tbody></table>';
     }
     
+    // Set status in dropdown
+    $('#orderStatus').val(order.status || 'pending');
+    
     const html = `
         <div class="text-start">
             <div class="row mb-4">
@@ -71,7 +104,7 @@ function renderOrderDetails(order) {
                     <p><strong>Order #:</strong> ${order.order_number || order.id}</p>
                     <p><strong>Customer:</strong> ${order.customer?.name || order.customer_name || 'Walk-in'}</p>
                     <p><strong>Type:</strong> ${order.type || 'N/A'}</p>
-                    <p><strong>Status:</strong> <span class="badge bg-${statusClass}">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></p>
+                    <p><strong>Status:</strong> <span class="badge bg-${statusClass}" id="currentStatusBadge">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></p>
                 </div>
                 <div class="col-md-6">
                     <h5>Payment</h5>
@@ -86,6 +119,28 @@ function renderOrderDetails(order) {
         </div>
     `;
     $('#orderDetails').html(html);
+}
+
+function updateOrderStatus() {
+    const newStatus = $('#orderStatus').val();
+    
+    if (!newStatus) {
+        Toast.error('Please select a status');
+        return;
+    }
+    
+    apiCall({
+        url: `/api/orders/${currentOrderId}/status`,
+        method: 'PATCH',
+        data: { status: newStatus },
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                // Reload order details
+                loadOrderDetails(currentOrderId);
+            }
+        }
+    });
 }
 </script>
 @endpush

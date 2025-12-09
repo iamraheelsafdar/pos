@@ -39,28 +39,58 @@ Route::middleware(['web.auth'])->prefix('dashboard')->name('dashboard.')->group(
     });
 
     // Categories
-    Route::get('/categories', [\App\Http\Controllers\Web\CategoryController::class, 'index'])->name('categories.index');
+    Route::prefix('categories')->name('categories.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\CategoryController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\CategoryController::class, 'show'])->name('show');
+    });
 
     // Customers
-    Route::get('/customers', [\App\Http\Controllers\Web\CustomerController::class, 'index'])->name('customers.index');
+    Route::prefix('customers')->name('customers.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\CustomerController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\CustomerController::class, 'show'])->name('show');
+    });
 
     // Inventory
-    Route::get('/inventory', [\App\Http\Controllers\Web\InventoryController::class, 'index'])->name('inventory.index');
+    Route::prefix('inventory')->name('inventory.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\InventoryController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\InventoryController::class, 'show'])->name('show');
+    });
 
     // Shifts
-    Route::get('/shifts', [\App\Http\Controllers\Web\ShiftController::class, 'index'])->name('shifts.index');
+    Route::prefix('shifts')->name('shifts.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\ShiftController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\ShiftController::class, 'show'])->name('show');
+    });
 
     // Shops
-    Route::get('/shops', [\App\Http\Controllers\Web\ShopController::class, 'index'])->name('shops.index');
+    Route::prefix('shops')->name('shops.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\ShopController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\ShopController::class, 'show'])->name('show');
+    });
 
     // Suppliers
-    Route::get('/suppliers', [\App\Http\Controllers\Web\SupplierController::class, 'index'])->name('suppliers.index');
+    Route::prefix('suppliers')->name('suppliers.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\SupplierController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\SupplierController::class, 'show'])->name('show');
+    });
 
     // Discounts
-    Route::get('/discounts', [\App\Http\Controllers\Web\DiscountController::class, 'index'])->name('discounts.index');
+    Route::prefix('discounts')->name('discounts.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\DiscountController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\DiscountController::class, 'show'])->name('show');
+    });
 
     // Tables
-    Route::get('/tables', [\App\Http\Controllers\Web\TableController::class, 'index'])->name('tables.index');
+    Route::prefix('tables')->name('tables.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\TableController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\TableController::class, 'show'])->name('show');
+    });
+
+    // Profile
+    Route::get('/profile', [\App\Http\Controllers\Web\ProfileController::class, 'index'])->name('profile');
+
+    // Settings
+    Route::get('/settings', [\App\Http\Controllers\Web\SettingsController::class, 'index'])->name('settings');
 });
 
 Route::middleware(['web.auth'])->group(function () {

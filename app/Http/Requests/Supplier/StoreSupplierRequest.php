@@ -34,5 +34,28 @@ class StoreSupplierRequest extends FormRequest
             'is_active' => 'nullable|boolean',
         ];
     }
+
+    /**
+     * Prepare the data for validation.
+     *
+     * @return void
+     */
+    protected function prepareForValidation(): void
+    {
+        // Normalize is_active to proper boolean
+        // Checkboxes send "on" when checked, nothing when unchecked
+        if ($this->has('is_active')) {
+            $value = $this->input('is_active');
+            // Convert to boolean
+            if ($value === true || $value === 'true' || $value === '1' || $value === 1 || $value === 'on' || $value === 'yes') {
+                $this->merge(['is_active' => true]);
+            } else {
+                $this->merge(['is_active' => false]);
+            }
+        } else {
+            // If not present, default to true (checked by default in form)
+            $this->merge(['is_active' => true]);
+        }
+    }
 }
 

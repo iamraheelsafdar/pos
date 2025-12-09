@@ -48,14 +48,21 @@ class AuthController extends Controller
             $request->session()->regenerate();
             
             // Generate JWT token for API calls
-            $user = Auth::user();
-            $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
-            
-            // Store token in session for backend use
-            $request->session()->put('jwt_token', $token);
-            
-            // Redirect with token in response (will be stored in localStorage by frontend)
-            return redirect()->intended(route('dashboard.index'))->with('jwt_token', $token);
+            try {
+                $user = Auth::user();
+                $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
+                
+                // Store token in session for backend use
+                $request->session()->put('jwt_token', $token);
+                
+                // Redirect with token in response (will be stored in localStorage by frontend)
+                return redirect()->intended(route('dashboard.index'))->with('jwt_token', $token);
+            } catch (\Exception $e) {
+                // If JWT fails, still allow login but log the error
+                \Log::error('JWT token generation failed: ' . $e->getMessage());
+                // Continue without JWT token - session auth will work
+                return redirect()->intended(route('dashboard.index'));
+            }
         }
 
         return back()->withErrors([

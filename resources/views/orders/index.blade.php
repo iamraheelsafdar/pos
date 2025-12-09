@@ -39,59 +39,70 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer"></div>
         </div>
     </div>
 </div>
 
 @push('scripts')
 <script>
+let currentPage = 1;
+
 waitForDependencies(function() {
-    loadOrders();
-    
-    function loadOrders() {
-        apiCall({
-            url: '/api/orders',
-            method: 'GET',
-            onSuccess: function(response) {
-                if (response.success && response.data) {
-                    renderOrders(response.data.data || []);
-                }
-            },
-            onError: function() {
-                $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-danger py-4">Error loading orders</td></tr>');
-            }
-        });
-    }
-    
-    function renderOrders(orders) {
-        if (orders.length === 0) {
-            $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-muted py-4">No orders found</td></tr>');
-            return;
-        }
-        
-        let html = '';
-        orders.forEach(function(order) {
-            const statusClass = order.status === 'completed' ? 'success' : order.status === 'pending' ? 'warning' : 'secondary';
-            html += `
-                <tr>
-                    <td><strong>${order.order_number || order.id}</strong></td>
-                    <td>${order.customer?.name || order.customer_name || 'Walk-in'}</td>
-                    <td><span class="badge bg-info">${order.type || 'N/A'}</span></td>
-                    <td><strong>$${parseFloat(order.total_amount || 0).toFixed(2)}</strong></td>
-                    <td><span class="badge bg-${statusClass}">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></td>
-                    <td>${new Date(order.created_at).toLocaleString()}</td>
-                    <td>
-                        <a href="/dashboard/orders/${order.id}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-eye"></i>
-                        </a>
-                    </td>
-                </tr>
-            `;
-        });
-        $('#ordersTable tbody').html(html);
-    }
+    loadOrders(1);
 });
+
+function loadOrders(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    apiCall({
+        url: `/api/orders?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                renderOrders(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadOrders);
+                }
+            }
+        },
+        onError: function() {
+            $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-danger py-4">Error loading orders</td></tr>');
+        }
+    });
+}
+
+function renderOrders(orders) {
+    if (orders.length === 0) {
+        $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-muted py-4">No orders found</td></tr>');
+        return;
+    }
+    
+    let html = '';
+    orders.forEach(function(order) {
+        const statusClass = order.status === 'completed' ? 'success' : order.status === 'pending' ? 'warning' : 'secondary';
+        html += `
+            <tr>
+                <td><strong>${order.order_number || order.id}</strong></td>
+                <td>${order.customer?.name || order.customer_name || 'Walk-in'}</td>
+                <td><span class="badge bg-info">${order.type || 'N/A'}</span></td>
+                <td><strong>$${parseFloat(order.total_amount || 0).toFixed(2)}</strong></td>
+                <td><span class="badge bg-${statusClass}">${(order.status || 'pending').charAt(0).toUpperCase() + (order.status || 'pending').slice(1)}</span></td>
+                <td>${new Date(order.created_at).toLocaleString()}</td>
+                <td>
+                    <a href="/dashboard/orders/${order.id}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                </td>
+            </tr>
+        `;
+    });
+    $('#ordersTable tbody').html(html);
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

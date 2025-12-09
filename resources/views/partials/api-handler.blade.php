@@ -94,7 +94,8 @@
         const defaultHeaders = {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
             'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
         };
         
         // Add Authorization header if token exists
@@ -102,8 +103,33 @@
             defaultHeaders['Authorization'] = 'Bearer ' + token;
         }
         
+        // Process data - ensure booleans are sent as proper JSON booleans
+        let processedData = options.data;
+        const isPostPutPatch = options.method === 'POST' || options.method === 'PUT' || options.method === 'PATCH';
+        
+        if (processedData && typeof processedData === 'object' && isPostPutPatch) {
+            // Deep clone and normalize booleans
+            processedData = JSON.parse(JSON.stringify(processedData, function(key, value) {
+                // Keep actual booleans as-is
+                if (typeof value === 'boolean') {
+                    return value;
+                }
+                // Convert boolean-like strings to actual booleans
+                if (typeof value === 'string') {
+                    if (value === 'true' || value === 'True') return true;
+                    if (value === 'false' || value === 'False') return false;
+                }
+                return value;
+            }));
+            // Stringify for JSON request
+            processedData = JSON.stringify(processedData);
+        }
+        
         const defaultOptions = {
             headers: defaultHeaders,
+            data: processedData,
+            processData: false,
+            contentType: isPostPutPatch ? 'application/json' : undefined,
             error: function(xhr, status, error) {
                 handleApiError(xhr, status, error);
                 if (options.onError) {
@@ -120,7 +146,14 @@
             }
         };
         
-        return $.ajax($.extend(true, {}, defaultOptions, options));
+        // Merge user options, but keep our processed data
+        const mergedOptions = $.extend(true, {}, defaultOptions, options);
+        if (processedData && isPostPutPatch) {
+            mergedOptions.data = processedData;
+            mergedOptions.contentType = 'application/json';
+        }
+        
+        return $.ajax(mergedOptions);
     };
     }
     

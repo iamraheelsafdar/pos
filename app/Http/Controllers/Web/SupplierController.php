@@ -18,5 +18,16 @@ class SupplierController extends Controller
     {
         return view('suppliers.index');
     }
+
+    /**
+     * Show supplier details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('suppliers.show', ['id' => $id]);
+    }
 }
 

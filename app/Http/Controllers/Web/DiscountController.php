@@ -18,5 +18,16 @@ class DiscountController extends Controller
     {
         return view('discounts.index');
     }
+
+    /**
+     * Show discount details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('discounts.show', ['id' => $id]);
+    }
 }
 

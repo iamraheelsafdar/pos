@@ -32,7 +32,16 @@ class OrderResource extends JsonResource
             'cashier' => new UserResource($this->whenLoaded('cashier')),
             'customer' => new CustomerResource($this->whenLoaded('customer')),
             'table' => new TableResource($this->whenLoaded('table')),
-            'discount' => new DiscountResource($this->whenLoaded('discount')),
+            'discount_relation' => $this->when(
+                $this->relationLoaded('discount') && 
+                $this->discount !== null && 
+                is_object($this->discount) && 
+                !is_string($this->discount) &&
+                method_exists($this->discount, 'getKey'),
+                function () {
+                    return new DiscountResource($this->discount);
+                }
+            ),
             'shift' => new ShiftResource($this->whenLoaded('shift')),
             'order_items' => OrderItemResource::collection($this->whenLoaded('orderItems')),
             'created_at' => $this->created_at,

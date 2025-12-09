@@ -38,33 +38,34 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer"></div>
         </div>
     </div>
 </div>
 
-<!-- Add Customer Modal -->
+<!-- Add/Edit Customer Modal -->
 <div class="modal fade" id="addCustomerModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Add Customer</h5>
+                <h5 class="modal-title" id="customerModalTitle">Add Customer</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <form id="customerForm">
                     <div class="mb-3">
                         <label class="form-label">Name *</label>
-                        <input type="text" class="form-control" name="name" required>
+                        <input type="text" class="form-control" id="customerName" name="name" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email</label>
-                        <input type="email" class="form-control" name="email">
+                        <input type="email" class="form-control" id="customerEmail" name="email">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Phone</label>
-                        <input type="text" class="form-control" name="phone">
+                        <input type="text" class="form-control" id="customerPhone" name="phone">
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Create Customer</button>
+                    <button type="submit" class="btn btn-primary w-100" id="customerSubmitBtn">Create Customer</button>
                 </form>
             </div>
         </div>
@@ -78,17 +79,39 @@ waitForDependencies(function() {
     
     $('#customerForm').on('submit', function(e) {
         e.preventDefault();
-        createCustomer();
+        const editId = $(this).data('edit-id');
+        if (editId) {
+            updateCustomer(editId);
+        } else {
+            createCustomer();
+        }
+    });
+    
+    // Reset form when modal is closed
+    $('#addCustomerModal').on('hidden.bs.modal', function() {
+        $('#customerForm')[0].reset();
+        $('#customerForm').removeData('edit-id');
+        $('#customerModalTitle').text('Add Customer');
+        $('#customerSubmitBtn').text('Create Customer');
     });
 });
 
-function loadCustomers() {
+let currentPage = 1;
+
+function loadCustomers(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
     apiCall({
-        url: '/api/customers',
+        url: `/api/customers?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderCustomers(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadCustomers);
+                }
             }
         }
     });
@@ -102,29 +125,33 @@ function renderCustomers(customers) {
     
     let html = '';
     customers.forEach(function(customer) {
-        html += `
-            <tr>
-                <td><strong>${customer.name}</strong></td>
-                <td>${customer.email || 'N/A'}</td>
-                <td>${customer.phone || 'N/A'}</td>
-                <td>${customer.total_orders || 0}</td>
-                <td><strong>$${parseFloat(customer.total_spent || 0).toFixed(2)}</strong></td>
-                <td>
-                    <button class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
+        html += '<tr>' +
+            '<td><strong>' + customer.name + '</strong></td>' +
+            '<td>' + (customer.email || 'N/A') + '</td>' +
+            '<td>' + (customer.phone || 'N/A') + '</td>' +
+            '<td>' + (customer.total_orders || 0) + '</td>' +
+            '<td><strong>$' + parseFloat(customer.total_spent || 0).toFixed(2) + '</strong></td>' +
+            '<td>' +
+                '<button class="btn btn-sm btn-outline-primary me-1" onclick="viewCustomer(\'' + customer.id + '\')">' +
+                    '<i class="bi bi-eye"></i>' +
+                '</button>' +
+                '<button class="btn btn-sm btn-outline-warning me-1" onclick="editCustomer(\'' + customer.id + '\')">' +
+                    '<i class="bi bi-pencil"></i>' +
+                '</button>' +
+                '<button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer(\'' + customer.id + '\')">' +
+                    '<i class="bi bi-trash"></i>' +
+                '</button>' +
+            '</td>' +
+        '</tr>';
     });
     $('#customersTable tbody').html(html);
 }
 
 function createCustomer() {
     const formData = {
-        name: $('input[name="name"]').val(),
-        email: $('input[name="email"]').val(),
-        phone: $('input[name="phone"]').val(),
+        name: $('#customerName').val(),
+        email: $('#customerEmail').val() || null,
+        phone: $('#customerPhone').val() || null,
         shop_id: '{{ auth()->user()->shop_id }}'
     };
     
@@ -142,7 +169,86 @@ function createCustomer() {
         }
     });
 }
+
+function viewCustomer(id) {
+    window.location.href = '/dashboard/customers/' + id;
+}
+
+function editCustomer(id) {
+    // Load customer data
+    apiCall({
+        url: `/api/customers/${id}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const customer = response.data;
+                // Populate form
+                $('#customerName').val(customer.name);
+                $('#customerEmail').val(customer.email || '');
+                $('#customerPhone').val(customer.phone || '');
+                
+                // Change modal title and button
+                $('#customerModalTitle').text('Edit Customer');
+                $('#customerSubmitBtn').text('Update Customer');
+                
+                // Store edit mode
+                $('#customerForm').data('edit-id', id);
+                
+                // Show modal
+                $('#addCustomerModal').modal('show');
+            }
+        }
+    });
+}
+
+function updateCustomer(id) {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const customerData = {
+        name: $('#customerName').val(),
+        shop_id: shopId,
+        email: $('#customerEmail').val() || null,
+        phone: $('#customerPhone').val() || null
+    };
+    
+    apiCall({
+        url: `/api/customers/${id}`,
+        method: 'PUT',
+        data: customerData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addCustomerModal').modal('hide');
+                loadCustomers();
+            }
+        }
+    });
+}
+
+function deleteCustomer(id) {
+    if (!confirm('Are you sure you want to delete this customer?')) {
+        return;
+    }
+    
+    apiCall({
+        url: `/api/customers/${id}`,
+        method: 'DELETE',
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                loadCustomers();
+            }
+        }
+    });
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

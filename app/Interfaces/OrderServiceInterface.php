@@ -57,5 +57,14 @@ interface OrderServiceInterface
      * @return Order
      */
     public function checkout(string $id, string $paymentMethod): Order;
+
+    /**
+     * Update order status
+     *
+     * @param string $id
+     * @param string $status
+     * @return Order
+     */
+    public function updateStatus(string $id, string $status): Order;
 }
 

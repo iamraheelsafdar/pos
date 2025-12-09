@@ -18,5 +18,16 @@ class TableController extends Controller
     {
         return view('tables.index');
     }
+
+    /**
+     * Show table details page
+     *
+     * @param string $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        return view('tables.show', ['id' => $id]);
+    }
 }
 

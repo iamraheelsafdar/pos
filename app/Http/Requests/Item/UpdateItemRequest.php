@@ -33,5 +33,24 @@ class UpdateItemRequest extends FormRequest
             'has_variants' => 'nullable|boolean',
         ];
     }
+
+    /**
+     * Prepare the data for validation.
+     *
+     * @return void
+     */
+    protected function prepareForValidation(): void
+    {
+        // Normalize has_variants to proper boolean if present
+        if ($this->has('has_variants')) {
+            $value = $this->input('has_variants');
+            // Convert various boolean representations to actual boolean
+            if (in_array($value, [true, 'true', '1', 1, 'on', 'yes'], true)) {
+                $this->merge(['has_variants' => true]);
+            } elseif (in_array($value, [false, 'false', '0', 0, 'off', 'no', null, ''], true)) {
+                $this->merge(['has_variants' => false]);
+            }
+        }
+    }
 }
 

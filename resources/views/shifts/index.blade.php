@@ -38,6 +38,39 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Shift Modal -->
+<div class="modal fade" id="addShiftModal" tabindex="-1" aria-labelledby="addShiftModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addShiftModalLabel">New Shift</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="shiftForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="shiftDate" class="form-label">Date *</label>
+                        <input type="date" class="form-control" id="shiftDate" name="date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="openingBalance" class="form-label">Opening Balance *</label>
+                        <input type="number" step="0.01" class="form-control" id="openingBalance" name="opening_balance" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="shiftNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="shiftNotes" name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Shift</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -46,15 +79,33 @@
 <script>
 waitForDependencies(function() {
     loadShifts();
+    
+    // Set today's date as default
+    const today = new Date().toISOString().split('T')[0];
+    $('#shiftDate').val(today);
+    
+    $('#shiftForm').on('submit', function(e) {
+        e.preventDefault();
+        createShift();
+    });
 });
 
-function loadShifts() {
+let currentPage = 1;
+
+function loadShifts(page = 1) {
+    currentPage = page;
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
     apiCall({
-        url: '/api/shifts',
+        url: `/api/shifts?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderShifts(response.data.data || []);
+                if (response.data.meta || response.data.pagination) {
+                    renderPagination(response.data.meta || response.data.pagination, loadShifts);
+                }
             }
         }
     });
@@ -86,7 +137,44 @@ function renderShifts(shifts) {
     });
     $('#shiftsTable tbody').html(html);
 }
+
+function createShift() {
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const shiftData = {
+        shop_id: shopId,
+        cashier_id: user.id,
+        date: $('#shiftDate').val(),
+        opening_balance: parseFloat($('#openingBalance').val()),
+        notes: $('#shiftNotes').val() || null,
+        status: 'open'
+    };
+    
+    apiCall({
+        url: '/api/shifts',
+        method: 'POST',
+        data: shiftData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addShiftModal').modal('hide');
+                $('#shiftForm')[0].reset();
+                // Reset date to today
+                const today = new Date().toISOString().split('T')[0];
+                $('#shiftDate').val(today);
+                loadShifts();
+            }
+        }
+    });
+}
 </script>
+@include('partials.pagination')
 @endpush
 @endsection
 

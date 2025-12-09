@@ -46,6 +46,7 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Orders
     Route::apiResource('orders', \App\Http\Controllers\OrderController::class);
     Route::post('/orders/{id}/checkout', [\App\Http\Controllers\OrderController::class, 'checkout']);
+    Route::patch('/orders/{id}/status', [\App\Http\Controllers\OrderController::class, 'updateStatus']);
 
     // Suppliers
     Route::apiResource('suppliers', \App\Http\Controllers\SupplierController::class);
