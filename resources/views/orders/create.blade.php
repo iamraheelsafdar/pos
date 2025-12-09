@@ -261,12 +261,16 @@ function addToOrder(itemId, itemName, price) {
 
 function updateOrderSummary() {
     let subtotal = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    let tax = subtotal * 0.1;
+    // Tax will be calculated on server based on payment method and settings
+    // For preview, we'll show 0 and it will be calculated on checkout
+    let tax = 0;
     let total = subtotal + tax;
     
-    $('#subtotal').text('$' + subtotal.toFixed(2));
-    $('#tax').text('$' + tax.toFixed(2));
-    $('#total').text('$' + total.toFixed(2));
+    const currency = '₹'; // Will be loaded from settings
+    
+    $('#subtotal').text(currency + subtotal.toFixed(2));
+    $('#tax').text(currency + tax.toFixed(2) + ' (calculated on checkout)');
+    $('#total').text(currency + subtotal.toFixed(2) + ' + tax');
     
     let html = '';
     orderItems.forEach(function(item, index) {

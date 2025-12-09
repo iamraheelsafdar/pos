@@ -156,8 +156,11 @@ class OrderService implements OrderServiceInterface
                 }
             }
 
-            $tax = $subtotal * 0.1; // 10% tax (configurable)
-            $serviceCharges = $subtotal * 0.05; // 5% service charges (configurable)
+            // Get tax rate from shop settings based on payment method
+            $paymentMethod = $dto->paymentMethod ?? 'cash';
+            $taxRate = $this->getTaxRate($order->shop_id, $paymentMethod);
+            $tax = $subtotal * ($taxRate / 100);
+            $serviceCharges = 0; // Service charges removed as per requirements
             $totalAmount = $subtotal - $discountAmount + $tax + $serviceCharges;
 
             $order->update([
@@ -248,8 +251,11 @@ class OrderService implements OrderServiceInterface
                     }
                 }
 
-                $tax = $subtotal * 0.1;
-                $serviceCharges = $subtotal * 0.05;
+                // Get tax rate from shop settings based on payment method
+                $paymentMethod = $order->payment_method ?? 'cash';
+                $taxRate = $this->getTaxRate($order->shop_id, $paymentMethod);
+                $tax = $subtotal * ($taxRate / 100);
+                $serviceCharges = 0; // Service charges removed
                 $totalAmount = $subtotal - $discountAmount + $tax + $serviceCharges;
 
                 $order->update([
@@ -394,6 +400,24 @@ class OrderService implements OrderServiceInterface
                 ]);
             }
         }
+    }
+
+    /**
+     * Get tax rate from shop settings based on payment method
+     *
+     * @param string $shopId
+     * @param string $paymentMethod
+     * @return float
+     */
+    private function getTaxRate(string $shopId, string $paymentMethod): float
+    {
+        $settings = \App\Models\ShopSetting::where('shop_id', $shopId)->first();
+        
+        if (!$settings || !$settings->tax_enabled) {
+            return 0;
+        }
+        
+        return $settings->getTaxRate($paymentMethod);
     }
 
     /**

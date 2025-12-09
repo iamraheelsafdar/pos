@@ -93,4 +93,8 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Activity Logs
     Route::get('/activity-logs', [\App\Http\Controllers\ActivityLogController::class, 'index']);
     Route::get('/activity-logs/{id}', [\App\Http\Controllers\ActivityLogController::class, 'show']);
+
+    // Shop Settings
+    Route::get('/shop-settings', [\App\Http\Controllers\Api\ShopSettingController::class, 'index']);
+    Route::post('/shop-settings', [\App\Http\Controllers\Api\ShopSettingController::class, 'store']);
 });

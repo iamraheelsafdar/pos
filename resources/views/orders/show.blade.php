@@ -21,32 +21,72 @@
 
     <!-- Print Receipt Section (Hidden by default) -->
     <div id="printReceipt" style="display: none;">
-        <div class="receipt-container" style="max-width: 300px; margin: 0 auto; padding: 20px; font-family: monospace;">
-            <div class="text-center mb-3">
-                <h4 id="receiptShopName">Shop Name</h4>
-                <p class="mb-1" id="receiptShopAddress">Shop Address</p>
-                <p class="mb-1" id="receiptShopPhone">Phone</p>
+        <div class="receipt-container" style="max-width: 300px; margin: 0 auto; padding: 20px; font-family: 'Courier New', monospace; font-size: 12px;">
+            <!-- Restaurant Header -->
+            <div class="text-center mb-2">
+                <h3 style="margin: 0; font-weight: bold; font-size: 18px;" id="receiptShopName">SHOP NAME</h3>
+                <p style="margin: 5px 0; font-size: 11px;" id="receiptShopAddress">Shop Address</p>
             </div>
-            <hr>
-            <div class="mb-2">
-                <p class="mb-1"><strong>Order #:</strong> <span id="receiptOrderNumber"></span></p>
-                <p class="mb-1"><strong>Date:</strong> <span id="receiptDate"></span></p>
-                <p class="mb-1"><strong>Customer:</strong> <span id="receiptCustomer"></span></p>
-                <p class="mb-1"><strong>Type:</strong> <span id="receiptType"></span></p>
+            
+            <!-- Dashed Line -->
+            <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
+            
+            <!-- RECEIPT Label -->
+            <div class="text-center mb-2">
+                <strong style="font-size: 14px;">RECEIPT</strong>
             </div>
-            <hr>
-            <div id="receiptItems"></div>
-            <hr>
-            <div class="text-end">
-                <p class="mb-1">Subtotal: $<span id="receiptSubtotal">0.00</span></p>
-                <p class="mb-1">Tax: $<span id="receiptTax">0.00</span></p>
-                <p class="mb-1"><strong>Total: $<span id="receiptTotal">0.00</span></strong></p>
-                <p class="mb-1">Payment: <span id="receiptPaymentMethod"></span></p>
+            
+            <!-- Order Details Row -->
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px;">
+                <div>
+                    <div>Name: <span id="receiptCustomer">Walk-in</span></div>
+                    <div>Table: <span id="receiptTable">-</span></div>
+                </div>
+                <div style="text-align: right;">
+                    <div>Invoice No: <span id="receiptOrderNumber">-</span></div>
+                    <div>Date: <span id="receiptDate">-</span></div>
+                </div>
             </div>
-            <hr>
-            <div class="text-center mt-3">
-                <p class="mb-0">Thank you for your business!</p>
+            
+            <!-- Items Table Header -->
+            <div style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 5px 0; margin: 10px 0; font-weight: bold; font-size: 11px;">
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 5px;">
+                    <div>Item</div>
+                    <div style="text-align: right;">Price</div>
+                    <div style="text-align: center;">Qty</div>
+                    <div style="text-align: right;">Total</div>
+                </div>
             </div>
+            
+            <!-- Items List -->
+            <div id="receiptItems" style="margin-bottom: 10px;"></div>
+            
+            <!-- Summary Section -->
+            <div style="border-top: 1px solid #000; padding-top: 10px; font-size: 11px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+                    <span>Sub-Total:</span>
+                    <span><span id="receiptCurrency">₹</span><span id="receiptSubtotal">0.00</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+                    <span>GST (<span id="receiptTaxRate">0</span>%):</span>
+                    <span><span id="receiptCurrency2">₹</span><span id="receiptGST">0.00</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Mode:</span>
+                    <span id="receiptPaymentMethod">Cash</span>
+                </div>
+                <div style="border-top: 1px dashed #000; padding-top: 5px; margin-top: 5px; font-weight: bold; display: flex; justify-content: space-between;">
+                    <span>Total:</span>
+                    <span><span id="receiptCurrency3">₹</span><span id="receiptTotal">0.00</span></span>
+                </div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="border-top: 1px dashed #000; margin-top: 15px; padding-top: 10px; text-align: center;">
+                <div style="font-weight: bold; margin-bottom: 5px; font-size: 11px;" id="receiptFooterMessage">**SAVE PAPER SAVE NATURE !!**</div>
+                <div style="font-size: 10px;">Time: <span id="receiptTime">-</span></div>
+            </div>
+            <div style="border-top: 1px dashed #000; margin-top: 10px;"></div>
         </div>
     </div>
 
@@ -168,40 +208,100 @@ function renderOrderDetails(order) {
 }
 
 function prepareReceiptData(order) {
-    // Get shop information
-    const shop = order.shop || {};
-    $('#receiptShopName').text(shop.name || 'POS System');
-    $('#receiptShopAddress').text(shop.address || '');
-    $('#receiptShopPhone').text(shop.phone || '');
+    // Load shop settings for currency and shop info
+    const shopId = getShopId();
+    let currency = '₹';
+    let shopName = order.shop?.name || 'POS SYSTEM';
+    let shopAddress = order.shop?.address || '';
+    let shopPhone = order.shop?.phone || '';
+    let footerMessage = '**SAVE PAPER SAVE NATURE !!**';
     
-    // Order information
-    $('#receiptOrderNumber').text(order.order_number || order.id);
-    $('#receiptDate').text(new Date(order.created_at).toLocaleString());
-    $('#receiptCustomer').text(order.customer?.name || order.customer_name || 'Walk-in Customer');
-    $('#receiptType').text((order.type || 'N/A').replace('_', ' ').toUpperCase());
-    
-    // Items
-    let itemsHtml = '';
-    if (order.order_items && order.order_items.length > 0) {
-        order.order_items.forEach(function(item) {
-            itemsHtml += `
-                <div class="d-flex justify-content-between mb-2">
-                    <div>
-                        <div>${item.item?.name || 'N/A'}</div>
-                        <small>${item.quantity} x $${parseFloat(item.price || 0).toFixed(2)}</small>
-                    </div>
-                    <div>$${parseFloat(item.total || 0).toFixed(2)}</div>
-                </div>
-            `;
+    // Fetch shop settings
+    if (shopId) {
+        apiCall({
+            url: `/api/shop-settings?shop_id=${shopId}`,
+            method: 'GET',
+            onSuccess: function(response) {
+                if (response.success && response.data) {
+                    const settings = response.data;
+                    currency = settings.currency || '₹';
+                    if (settings.shop_name) shopName = settings.shop_name;
+                    if (settings.shop_address) shopAddress = settings.shop_address;
+                    if (settings.shop_phone) shopPhone = settings.shop_phone;
+                    if (settings.receipt_footer_message) footerMessage = settings.receipt_footer_message;
+                    
+                    updateReceiptDisplay();
+                }
+            },
+            onError: function() {
+                updateReceiptDisplay();
+            }
         });
+    } else {
+        updateReceiptDisplay();
     }
-    $('#receiptItems').html(itemsHtml);
     
-    // Totals
-    $('#receiptSubtotal').text(parseFloat(order.subtotal || 0).toFixed(2));
-    $('#receiptTax').text(parseFloat(order.tax || 0).toFixed(2));
-    $('#receiptTotal').text(parseFloat(order.total_amount || 0).toFixed(2));
-    $('#receiptPaymentMethod').text((order.payment_method || 'N/A').toUpperCase());
+    function updateReceiptDisplay() {
+        // Get shop information
+        $('#receiptShopName').text(shopName.toUpperCase());
+        $('#receiptShopAddress').text(shopAddress);
+        $('#receiptShopPhone').text(shopPhone);
+        
+        // Set currency
+        $('#receiptCurrency, #receiptCurrency2, #receiptCurrency3').text(currency);
+        
+        // Order information
+        $('#receiptOrderNumber').text(order.order_number || order.id);
+        const orderDate = new Date(order.created_at);
+        const dateStr = orderDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        $('#receiptDate').text(dateStr);
+        $('#receiptCustomer').text(order.customer?.name || order.customer_name || 'Walk-in');
+        $('#receiptTable').text(order.table ? '#' + (order.table.name || order.table_id) : '-');
+        
+        // Format time
+        const timeStr = orderDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+        $('#receiptTime').text(timeStr);
+        
+        // Items - formatted as table rows
+        let itemsHtml = '';
+        if (order.order_items && order.order_items.length > 0) {
+            order.order_items.forEach(function(item) {
+                const itemName = (item.item?.name || 'N/A').toUpperCase();
+                const price = parseFloat(item.price || 0).toFixed(2);
+                const qty = item.quantity || 1;
+                const total = parseFloat(item.total || 0).toFixed(2);
+                
+                itemsHtml += `
+                    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 5px; padding: 3px 0; font-size: 11px; border-bottom: 1px dotted #ccc;">
+                        <div style="word-break: break-word;">${itemName}</div>
+                        <div style="text-align: right;">${currency}${price}</div>
+                        <div style="text-align: center;">${qty}</div>
+                        <div style="text-align: right;">${currency}${total}</div>
+                    </div>
+                `;
+            });
+        }
+        $('#receiptItems').html(itemsHtml);
+        
+        // Calculate totals - use actual tax from order
+        const subtotal = parseFloat(order.subtotal || 0);
+        const tax = parseFloat(order.tax || 0);
+        const total = parseFloat(order.total_amount || 0);
+        
+        // Calculate tax rate percentage
+        const taxRate = subtotal > 0 ? ((tax / subtotal) * 100).toFixed(1) : '0';
+        
+        $('#receiptSubtotal').text(subtotal.toFixed(2));
+        $('#receiptTaxRate').text(taxRate);
+        $('#receiptGST').text(tax.toFixed(2));
+        $('#receiptTotal').text(total.toFixed(2));
+        $('#receiptPaymentMethod').text((order.payment_method || 'Cash').toUpperCase());
+        
+        // Update footer message
+        if (footerMessage) {
+            $('#receiptFooterMessage').text(footerMessage);
+        }
+    }
 }
 
 function printReceipt() {
@@ -220,18 +320,35 @@ function printReceipt() {
         <head>
             <title>Receipt - Order #${currentOrder.order_number || currentOrder.id}</title>
             <style>
+                * {
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
                 body {
                     font-family: 'Courier New', monospace;
                     margin: 0;
                     padding: 20px;
+                    background: white;
                 }
                 .receipt-container {
                     max-width: 300px;
                     margin: 0 auto;
+                    background: white;
                 }
                 @media print {
-                    body { margin: 0; padding: 10px; }
-                    .receipt-container { max-width: 100%; }
+                    @page {
+                        size: 80mm auto;
+                        margin: 5mm;
+                    }
+                    body {
+                        margin: 0;
+                        padding: 0;
+                    }
+                    .receipt-container {
+                        max-width: 100%;
+                        padding: 10px;
+                    }
                 }
             </style>
         </head>
@@ -247,7 +364,7 @@ function printReceipt() {
     // Wait for content to load, then print
     setTimeout(function() {
         printWindow.print();
-        printWindow.close();
+        // Don't close immediately, let user see the print dialog
     }, 250);
 }
 
