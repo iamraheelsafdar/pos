@@ -48,6 +48,7 @@
                         <label for="customerSelect" class="form-label">Customer</label>
                         <select class="form-select mb-2" id="customerSelect">
                             <option value="">Walk-in Customer</option>
+                            <option value="call_order">Call Order</option>
                         </select>
                         <div class="text-muted small mb-2">OR</div>
                         <input type="text" class="form-control mb-2" id="customerName" placeholder="Customer Name (optional)">
@@ -267,7 +268,12 @@ function addToOrder(itemId, itemName, price) {
             quantity: 1
         });
     }
-    updateOrderSummary();
+    // Wait a bit for shopSettings to load if not yet loaded
+    if (!shopSettings) {
+        setTimeout(updateOrderSummary, 100);
+    } else {
+        updateOrderSummary();
+    }
 }
 
 // Store shop settings for tax calculation
@@ -318,6 +324,10 @@ function updateOrderSummary() {
     $('#tax').text(formatCurrency(tax) + (taxRate > 0 ? ` (${taxRate}%)` : ''));
     $('#total').text(formatCurrency(total));
     
+    // Enable/disable checkout button
+    $('#checkoutBtn').prop('disabled', orderItems.length === 0);
+    
+    // Render order items
     let html = '';
     orderItems.forEach(function(item, index) {
         html += `
@@ -345,7 +355,6 @@ function updateOrderSummary() {
         `;
     });
     $('#orderItems').html(html || '<p class="text-muted text-center">No items added</p>');
-    $('#checkoutBtn').prop('disabled', orderItems.length === 0);
 }
 
 function increaseQuantity(index) {
@@ -373,6 +382,7 @@ function removeFromOrder(index) {
     }
 }
 
+
 function createOrder() {
     if (orderItems.length === 0) {
         Toast.warning('Please add at least one item to the order');
@@ -389,11 +399,21 @@ function createOrder() {
     // Get form values
     const orderType = $('#orderType').val();
     let customerId = $('#customerSelect').val() || null;
-    const customerName = $('#customerName').val()?.trim() || null;
-    const customerPhone = $('#customerPhone').val()?.trim() || null;
+    let customerName = $('#customerName').val()?.trim() || null;
+    let customerPhone = $('#customerPhone').val()?.trim() || null;
     const tableId = $('#tableSelect').val() || null;
     const paymentMethod = $('#paymentMethod').val();
     const notes = $('#orderNotes').val() || null;
+    
+    // Handle "Call Order" option
+    if (customerId === 'call_order') {
+        customerId = null;
+        // Name and phone are required for call orders
+        if (!customerName || !customerPhone) {
+            Toast.error('Customer name and phone are required for call orders');
+            return;
+        }
+    }
     
     // If customer name/phone provided but no customer selected, backend will create customer
     

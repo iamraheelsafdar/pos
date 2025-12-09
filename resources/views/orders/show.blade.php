@@ -202,6 +202,7 @@ function renderOrderDetails(order) {
             </div>
             <h5>Order Items</h5>
             ${itemsHtml || '<p class="text-muted">No items</p>'}
+            ${order.notes ? `<div class="mt-3"><h5>Notes</h5><p class="text-muted">${order.notes}</p></div>` : ''}
         </div>
     `;
     $('#orderDetails').html(html);

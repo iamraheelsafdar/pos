@@ -211,7 +211,8 @@ function renderIngredients() {
     
     let html = '';
     itemIngredients.forEach(function(ingredient) {
-        const inventoryItem = inventoryItems.find(i => i.id === ingredient.inventory_item_id);
+        // Try to get inventory item from loaded relationship first, then fallback to local array
+        const inventoryItem = ingredient.inventory_item || inventoryItems.find(i => i.id === ingredient.inventory_item_id);
         html += `
             <tr>
                 <td><strong>${inventoryItem?.name || 'N/A'}</strong></td>
