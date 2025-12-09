@@ -25,7 +25,9 @@ class StoreItemRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'shop_id' => 'required|uuid|exists:shops,id',
+            'shop_id' => 'required_without:shop_ids|uuid|exists:shops,id',
+            'shop_ids' => 'nullable|array',
+            'shop_ids.*' => 'uuid|exists:shops,id',
             'category_id' => 'required|uuid|exists:categories,id',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',

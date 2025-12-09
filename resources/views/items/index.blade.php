@@ -86,6 +86,13 @@
                             </label>
                         </div>
                     </div>
+                    <div class="mb-3" id="editShopsSelectContainer">
+                        <label class="form-label">Shops *</label>
+                        <select class="form-select" id="editShopIdsSelect" multiple required>
+                            <option value="">Select Shops</option>
+                        </select>
+                        <small class="text-muted">Hold Ctrl/Cmd to select multiple shops. This item will be available in all selected shops.</small>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -102,8 +109,11 @@
 let currentPage = 1;
 let categories = [];
 
+let shops = [];
+
 waitForDependencies(function() {
     loadCategories();
+    loadShops();
     loadItems(1);
     
     $('#editItemForm').on('submit', function(e) {
@@ -113,8 +123,72 @@ waitForDependencies(function() {
     
     $('#editItemModal').on('hidden.bs.modal', function() {
         $('#editItemForm')[0].reset();
+        $('#editShopIdsSelect').val([]);
     });
 });
+
+function loadShops() {
+    // Get user to check if admin
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shops = response.data.data || [];
+                                renderShopOptions('#editShopIdsSelect', shops);
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: only show their shop
+                    const shopId = user.shop_id || user.shop?.id;
+                    if (shopId) {
+                        apiCall({
+                            url: `/api/shops/${shopId}`,
+                            method: 'GET',
+                            onSuccess: function(response) {
+                                if (response.success && response.data) {
+                                    const shop = response.data;
+                                    shops = [shop];
+                                    renderShopOptions('#editShopIdsSelect', shops);
+                                    $('#editShopIdsSelect').prop('disabled', true); // Disable for non-admin
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        },
+        onError: function() {
+            // Fallback: use current user's shop
+            const user = @json(auth()->user());
+            const shopId = user?.shop_id;
+            if (shopId) {
+                shops = [{id: shopId, name: 'My Shop'}];
+                renderShopOptions('#editShopIdsSelect', shops);
+                $('#editShopIdsSelect').prop('disabled', true);
+            }
+        }
+    });
+}
+
+function renderShopOptions(selector, shopsList) {
+    let html = '';
+    shopsList.forEach(function(shop) {
+        html += `<option value="${shop.id}">${shop.name}</option>`;
+    });
+    $(selector).html(html);
+}
 
 function loadCategories() {
     apiCall({
@@ -212,6 +286,12 @@ function editItem(id) {
                 renderCategoryOptions('#editItemCategory', categories);
                 $('#editItemCategory').val(item.category_id || '');
                 
+                // Set shops - use shops array if available, otherwise use shop_id
+                const shopIds = item.shops && item.shops.length > 0 
+                    ? item.shops.map(s => s.id) 
+                    : (item.shop_id ? [item.shop_id] : []);
+                $('#editShopIdsSelect').val(shopIds);
+                
                 $('#editItemModal').modal('show');
             }
         }
@@ -220,16 +300,17 @@ function editItem(id) {
 
 function updateItem() {
     const itemId = $('#editItemId').val();
-    const shopId = getShopId();
+    const selectedShopIds = $('#editShopIdsSelect').val() || [];
     
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
+    if (selectedShopIds.length === 0) {
+        Toast.error('Please select at least one shop');
         return;
     }
     
     const itemData = {
         name: $('#editItemName').val(),
-        shop_id: shopId,
+        shop_id: selectedShopIds[0], // Primary shop (first selected)
+        shop_ids: selectedShopIds, // All selected shops
         category_id: $('#editItemCategory').val(),
         description: $('#editItemDescription').val() || null,
         price: parseFloat($('#editItemPrice').val()),

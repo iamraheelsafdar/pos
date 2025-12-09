@@ -30,6 +30,16 @@ trait HasShopAccess
 
         // Manager and Cashier can only see their shop's data
         if ($user->shop_id) {
+            // For items, check both shop_id and item_shop pivot table
+            $modelClass = get_class($query->getModel());
+            if ($modelClass === \App\Models\Item::class) {
+                return $query->where(function($q) use ($user) {
+                    $q->where('shop_id', $user->shop_id)
+                      ->orWhereHas('shops', function($q) use ($user) {
+                          $q->where('shops.id', $user->shop_id);
+                      });
+                });
+            }
             return $query->where('shop_id', $user->shop_id);
         }
 

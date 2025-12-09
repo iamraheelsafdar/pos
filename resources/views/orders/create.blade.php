@@ -124,6 +124,8 @@
             <div class="modal-body">
                 <input type="hidden" id="variantItemId">
                 <input type="hidden" id="variantItemName">
+                <input type="hidden" id="variantItemShopId">
+                <input type="hidden" id="variantItemShopName">
                 <div class="mb-3">
                     <label class="form-label">Choose Variant *</label>
                     <select class="form-select" id="variantSelect" required>
@@ -171,26 +173,78 @@ let shops = [];
 let selectedShopId = null;
 
 waitForDependencies(function() {
-    // Check if user is admin to show shop selection
-    const user = @json(auth()->user());
-    const isAdmin = user && user.role && user.role.name === 'admin';
-    
-    if (isAdmin) {
-        loadShops();
-        $('#shopSelectContainer').show();
-        $('#shopSelect').attr('required', true);
-    } else {
-        // Non-admin: use their shop_id
-        selectedShopId = user?.shop_id;
-        if (selectedShopId) {
-            loadItems();
-            loadCustomers();
-            loadTables();
-            loadShopSettings();
-        } else {
-            Toast.error('Shop ID is missing. Please contact administrator.');
+    // Get user from API to ensure role relationship is loaded
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    loadShops();
+                    $('#shopSelectContainer').show();
+                    $('#shopSelect').attr('required', true);
+                } else {
+                    // Non-admin: use their shop_id (check both shop_id and shop.id)
+                    selectedShopId = user?.shop_id || user?.shop?.id;
+                    if (selectedShopId) {
+                        loadItems();
+                        loadCustomers();
+                        loadTables();
+                        loadShopSettings();
+                    } else {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        console.error('User data:', user); // Debug log
+                    }
+                }
+            } else {
+                // Fallback to blade user
+                const user = @json(auth()->user());
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    loadShops();
+                    $('#shopSelectContainer').show();
+                    $('#shopSelect').attr('required', true);
+                } else {
+                    selectedShopId = user?.shop_id || user?.shop?.id;
+                    if (selectedShopId) {
+                        loadItems();
+                        loadCustomers();
+                        loadTables();
+                        loadShopSettings();
+                    } else {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        console.error('User data:', user); // Debug log
+                    }
+                }
+            }
+        },
+        onError: function() {
+            // Fallback to blade user if API fails
+            const user = @json(auth()->user());
+            const isAdmin = user && user.role && user.role.name === 'admin';
+            
+            if (isAdmin) {
+                loadShops();
+                $('#shopSelectContainer').show();
+                $('#shopSelect').attr('required', true);
+            } else {
+                selectedShopId = user?.shop_id || user?.shop?.id;
+                if (selectedShopId) {
+                    loadItems();
+                    loadCustomers();
+                    loadTables();
+                    loadShopSettings();
+                } else {
+                    Toast.error('Shop ID is missing. Please contact administrator.');
+                    console.error('User data:', user); // Debug log
+                }
+            }
         }
-    }
+    });
     
     // Listen for shop selection changes (for admins)
     $('#shopSelect').on('change', function() {
@@ -272,13 +326,24 @@ function loadShops() {
 }
 
 function loadItems() {
-    if (!selectedShopId) {
+    // For admins, load items from all shops if no shop selected
+    // For non-admins, require shop_id
+    const user = @json(auth()->user());
+    const isAdmin = user && user.role && user.role.name === 'admin';
+    
+    if (!selectedShopId && !isAdmin) {
         Toast.warning('Please select a shop first');
         return;
     }
     
+    // Build API URL - admins can see all items, non-admins see only their shop
+    let apiUrl = '/api/items?per_page=1000';
+    if (selectedShopId) {
+        apiUrl += `&shop_id=${selectedShopId}`;
+    }
+    
     apiCall({
-        url: `/api/items?per_page=1000&shop_id=${selectedShopId}`,
+        url: apiUrl,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -395,6 +460,9 @@ function renderItems(itemsToRender) {
         return;
     }
     
+    // Get currently selected shop to show correct shop name
+    const currentShopId = selectedShopId || getShopId();
+    
     let html = '';
     itemsToRender.forEach(function(item) {
         // Strictly check: item must have has_variants=true AND have variants array with at least one variant
@@ -407,14 +475,49 @@ function renderItems(itemsToRender) {
         // Only pass variants if hasVariants is true, otherwise pass null
         const variantsParam = hasVariants ? JSON.stringify(item.variants).replace(/"/g, '&quot;') : 'null';
         
+        // Get shop name - prioritize the currently selected shop if item belongs to it
+        let shopName = 'N/A';
+        let itemShopId = item.shop_id || item.shop?.id;
+        
+        // If item has multiple shops (shops array), find the one matching current selection
+        if (item.shops && Array.isArray(item.shops) && item.shops.length > 0) {
+            if (currentShopId) {
+                // Find shop that matches currently selected shop
+                const matchingShop = item.shops.find(s => s.id === currentShopId);
+                if (matchingShop) {
+                    shopName = matchingShop.name;
+                    itemShopId = matchingShop.id;
+                } else {
+                    // If not found in shops array, use first shop or primary shop
+                    shopName = item.shops[0]?.name || item.shop?.name || 'N/A';
+                    itemShopId = item.shops[0]?.id || item.shop_id || item.shop?.id;
+                }
+            } else {
+                // No shop selected, show first shop or primary shop
+                shopName = item.shops[0]?.name || item.shop?.name || 'N/A';
+                itemShopId = item.shops[0]?.id || item.shop_id || item.shop?.id;
+            }
+        } else {
+            // Single shop (backward compatibility)
+            shopName = item.shop?.name || 'N/A';
+            itemShopId = item.shop_id || item.shop?.id;
+        }
+        
+        // Escape item name and shop name for HTML
+        const escapedItemName = item.name.replace(/'/g, "\\'");
+        const escapedShopName = shopName.replace(/'/g, "\\'");
+        
         html += `
             <div class="col-md-6 col-lg-4">
                 <div class="card border h-100">
                     <div class="card-body">
-                        <h6 class="card-title">${item.name}</h6>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title mb-0">${item.name}</h6>
+                            <span class="badge bg-info text-dark small">${shopName}</span>
+                        </div>
                         <p class="text-muted small mb-2">${item.description || ''}</p>
                         <p class="fw-bold text-primary mb-3">${displayPrice}</p>
-                        <button class="btn btn-sm btn-primary w-100" onclick="addToOrder('${item.id}', '${item.name}', ${item.price || 0}, ${variantsParam})">
+                        <button class="btn btn-sm btn-primary w-100" onclick="addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
                             <i class="bi bi-plus"></i> Add
                         </button>
                     </div>
@@ -432,11 +535,11 @@ function filterItems(search) {
     renderItems(filtered);
 }
 
-function addToOrder(itemId, itemName, price, variantsJson) {
+function addToOrder(itemId, itemName, price, variantsJson, itemShopId, shopName) {
     // Check if variantsJson is null, undefined, or empty string
     if (!variantsJson || variantsJson === 'null' || variantsJson === 'undefined') {
         // No variants, add directly
-        addItemToOrder(itemId, itemName, price, null);
+        addItemToOrder(itemId, itemName, price, null, itemShopId, shopName);
         return;
     }
     
@@ -451,20 +554,20 @@ function addToOrder(itemId, itemName, price, variantsJson) {
     } catch (e) {
         console.error('Error parsing variants:', e);
         // If parsing fails, treat as no variants
-        addItemToOrder(itemId, itemName, price, null);
+        addItemToOrder(itemId, itemName, price, null, itemShopId, shopName);
         return;
     }
     
     // Only show variant modal if we have valid variants array with at least one variant
     if (variants && Array.isArray(variants) && variants.length > 0) {
-        showVariantSelectionModal(itemId, itemName, variants);
+        showVariantSelectionModal(itemId, itemName, variants, itemShopId, shopName);
     } else {
         // No valid variants, add directly
-        addItemToOrder(itemId, itemName, price, null);
+        addItemToOrder(itemId, itemName, price, null, itemShopId, shopName);
     }
 }
 
-function showVariantSelectionModal(itemId, itemName, variants) {
+function showVariantSelectionModal(itemId, itemName, variants, itemShopId, shopName) {
     let html = '<option value="">Select Variant</option>';
     variants.forEach(function(variant) {
         html += `<option value="${variant.id}" data-price="${variant.price || 0}">${variant.name} - ${formatCurrency(variant.price || 0)}</option>`;
@@ -473,12 +576,16 @@ function showVariantSelectionModal(itemId, itemName, variants) {
     $('#variantSelect').html(html);
     $('#variantItemId').val(itemId);
     $('#variantItemName').val(itemName);
+    $('#variantItemShopId').val(itemShopId || '');
+    $('#variantItemShopName').val(shopName || '');
     $('#variantModal').modal('show');
 }
 
 function confirmVariantSelection() {
     const itemId = $('#variantItemId').val();
     const itemName = $('#variantItemName').val();
+    const itemShopId = $('#variantItemShopId').val() || '';
+    const shopName = $('#variantItemShopName').val() || '';
     const variantId = $('#variantSelect').val();
     const selectedOption = $('#variantSelect option:selected');
     const price = parseFloat(selectedOption.data('price')) || 0;
@@ -490,12 +597,15 @@ function confirmVariantSelection() {
     }
     
     $('#variantModal').modal('hide');
-    addItemToOrder(itemId, itemName + ' (' + variantName + ')', price, variantId);
+    addItemToOrder(itemId, itemName + ' (' + variantName + ')', price, variantId, itemShopId, shopName);
 }
 
-function addItemToOrder(itemId, itemName, price, variantId) {
+function addItemToOrder(itemId, itemName, price, variantId, itemShopId, shopName) {
+    // Check for existing item with same item_id, variant_id, and shop_id
     const existing = orderItems.find(item => 
-        item.item_id === itemId && item.variant_id === variantId
+        item.item_id === itemId && 
+        item.variant_id === variantId &&
+        item.shop_id === itemShopId
     );
     
     if (existing) {
@@ -506,6 +616,8 @@ function addItemToOrder(itemId, itemName, price, variantId) {
             name: itemName,
             price: price,
             variant_id: variantId || null,
+            shop_id: itemShopId || null,
+            shop_name: shopName || null,
             quantity: 1
         });
     }
@@ -566,10 +678,11 @@ function updateOrderSummary() {
     // Render order items
     let html = '';
     orderItems.forEach(function(item, index) {
+        const shopBadge = item.shop_name ? `<span class="badge bg-info text-dark small ms-2">${item.shop_name}</span>` : '';
         html += `
             <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
                 <div class="flex-grow-1">
-                    <small class="fw-bold">${item.name}</small><br>
+                    <small class="fw-bold">${item.name}${shopBadge}</small><br>
                     <small class="text-muted">${formatCurrency(item.price)} each</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -626,10 +739,17 @@ function createOrder() {
     }
     
     // Get shop_id: from selected shop (admin) or user's shop_id (non-admin)
-    const shopId = selectedShopId || getShopId();
+    // If no shop selected but items have shop_id, use the first item's shop
+    let shopId = selectedShopId || getShopId();
+    
+    // If still no shop_id and we have items, try to get from first item
+    if (!shopId && orderItems.length > 0 && orderItems[0].shop_id) {
+        shopId = orderItems[0].shop_id;
+        Toast.info(`Order will be created for shop: ${orderItems[0].shop_name || 'Selected Shop'}`);
+    }
     
     if (!shopId) {
-        Toast.error('Please select a shop');
+        Toast.error('Please select a shop or ensure items have a shop assigned');
         return;
     }
     

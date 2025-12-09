@@ -21,16 +21,23 @@ class ItemService implements ItemServiceInterface
      */
     public function getAll(array $filters = []): LengthAwarePaginator
     {
-        $query = Item::with(['shop', 'category', 'variants']);
+        $query = Item::with(['shop', 'category', 'variants', 'shops']);
 
         // Apply role-based shop filtering
         $this->applyShopFilter($query);
 
         // Allow explicit shop_id filter for admin
+        // Check both shop_id (primary) and item_shop pivot table
         if (isset($filters['shop_id'])) {
             $user = auth()->user();
             if ($user && $user->role && $user->role->name === 'admin') {
-                $query->where('shop_id', $filters['shop_id']);
+                $shopId = $filters['shop_id'];
+                $query->where(function($q) use ($shopId) {
+                    $q->where('shop_id', $shopId)
+                      ->orWhereHas('shops', function($q) use ($shopId) {
+                          $q->where('shops.id', $shopId);
+                      });
+                });
             }
         }
 
@@ -53,7 +60,7 @@ class ItemService implements ItemServiceInterface
      */
     public function getById(string $id): Item
     {
-        return Item::with(['shop', 'category', 'variants'])->findOrFail($id);
+        return Item::with(['shop', 'category', 'variants', 'shops'])->findOrFail($id);
     }
 
     /**
@@ -64,9 +71,9 @@ class ItemService implements ItemServiceInterface
      */
     public function create(ItemDTO $dto): Item
     {
-        return Item::create([
+        $item = Item::create([
             'id' => (string) Str::uuid(),
-            'shop_id' => $dto->shopId,
+            'shop_id' => $dto->shopId, // Primary shop for backward compatibility
             'category_id' => $dto->categoryId,
             'name' => $dto->name,
             'description' => $dto->description,
@@ -74,6 +81,13 @@ class ItemService implements ItemServiceInterface
             'cost' => $dto->cost,
             'has_variants' => $dto->hasVariants,
         ]);
+        
+        // Sync shops (many-to-many relationship)
+        if (!empty($dto->shopIds)) {
+            $item->shops()->sync($dto->shopIds);
+        }
+        
+        return $item->load(['shop', 'category', 'variants', 'shops']);
     }
 
     /**
@@ -89,15 +103,20 @@ class ItemService implements ItemServiceInterface
         
         $item->update([
             'name' => $dto->name,
-            'shop_id' => $dto->shopId,
+            'shop_id' => $dto->shopId, // Primary shop for backward compatibility
             'category_id' => $dto->categoryId,
             'description' => $dto->description,
             'price' => $dto->price,
             'cost' => $dto->cost,
             'has_variants' => $dto->hasVariants,
         ]);
+        
+        // Sync shops (many-to-many relationship)
+        if (!empty($dto->shopIds)) {
+            $item->shops()->sync($dto->shopIds);
+        }
 
-        return $item->fresh(['shop', 'category', 'variants']);
+        return $item->fresh(['shop', 'category', 'variants', 'shops']);
     }
 
     /**

@@ -29,6 +29,13 @@
                                 <option value="">Select Category</option>
                             </select>
                         </div>
+                        <div class="mb-3" id="shopsSelectContainer">
+                            <label class="form-label">Shops *</label>
+                            <select class="form-select" name="shop_ids[]" id="shopIdsSelect" multiple required>
+                                <option value="">Select Shops</option>
+                            </select>
+                            <small class="text-muted">Hold Ctrl/Cmd to select multiple shops. This item will be available in all selected shops.</small>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label">Description</label>
                             <textarea class="form-control" name="description" rows="3"></textarea>
@@ -65,12 +72,70 @@
 <script>
 waitForDependencies(function() {
     loadCategories();
+    loadShops();
     
     $('#itemForm').on('submit', function(e) {
         e.preventDefault();
         createItem();
     });
 });
+
+function loadShops() {
+    // Get user to check if admin
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                const shops = response.data.data || [];
+                                let html = '';
+                                shops.forEach(function(shop) {
+                                    html += `<option value="${shop.id}">${shop.name}</option>`;
+                                });
+                                $('#shopIdsSelect').html(html);
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: only show their shop
+                    const shopId = user.shop_id || user.shop?.id;
+                    if (shopId) {
+                        apiCall({
+                            url: `/api/shops/${shopId}`,
+                            method: 'GET',
+                            onSuccess: function(response) {
+                                if (response.success && response.data) {
+                                    const shop = response.data;
+                                    $('#shopIdsSelect').html(`<option value="${shop.id}" selected>${shop.name}</option>`);
+                                    $('#shopIdsSelect').prop('disabled', true); // Disable for non-admin
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        },
+        onError: function() {
+            // Fallback: use current user's shop
+            const user = @json(auth()->user());
+            const shopId = user?.shop_id;
+            if (shopId) {
+                $('#shopIdsSelect').html(`<option value="${shopId}" selected>My Shop</option>`);
+                $('#shopIdsSelect').prop('disabled', true);
+            }
+        }
+    });
+}
 
 function loadCategories() {
     apiCall({
@@ -90,6 +155,13 @@ function loadCategories() {
 }
 
 function createItem() {
+    const selectedShopIds = $('#shopIdsSelect').val() || [];
+    
+    if (selectedShopIds.length === 0) {
+        Toast.error('Please select at least one shop');
+        return;
+    }
+    
     const formData = {
         name: $('input[name="name"]').val(),
         category_id: $('select[name="category_id"]').val(),
@@ -97,7 +169,8 @@ function createItem() {
         price: $('input[name="price"]').val(),
         cost: $('input[name="cost"]').val(),
         has_variants: $('#hasVariants').is(':checked'),
-        shop_id: '{{ auth()->user()->shop_id }}'
+        shop_id: selectedShopIds[0], // Primary shop (first selected)
+        shop_ids: selectedShopIds // All selected shops
     };
     
     apiCall({

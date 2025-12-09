@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -173,5 +174,14 @@ class Shop extends Model
     public function stockAdjustments(): HasMany
     {
         return $this->hasMany(StockAdjustment::class);
+    }
+
+    /**
+     * @return BelongsToMany
+     */
+    public function itemsMany(): BelongsToMany
+    {
+        return $this->belongsToMany(Item::class, 'item_shop', 'shop_id', 'item_id')
+            ->withTimestamps();
     }
 }
