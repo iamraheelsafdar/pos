@@ -7,9 +7,12 @@ use App\Interfaces\ItemServiceInterface;
 use App\Models\Item;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class ItemService implements ItemServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all items with pagination
      *
@@ -20,8 +23,15 @@ class ItemService implements ItemServiceInterface
     {
         $query = Item::with(['shop', 'category', 'variants']);
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['category_id'])) {

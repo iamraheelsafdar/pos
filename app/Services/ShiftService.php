@@ -9,9 +9,12 @@ use App\Models\Shift;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class ShiftService implements ShiftServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all shifts with pagination
      *
@@ -22,8 +25,15 @@ class ShiftService implements ShiftServiceInterface
     {
         $query = Shift::with(['shop', 'cashier'])->withCount('orders');
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['cashier_id'])) {

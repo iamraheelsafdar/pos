@@ -110,11 +110,9 @@ let currentPage = 1;
 
 function loadExpenses(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/expenses?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/expenses?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {

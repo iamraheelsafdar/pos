@@ -280,6 +280,7 @@
         </script>
         
         @include('partials.api-handler')
+        @include('partials.role-helper')
     @endif
     
     <script>

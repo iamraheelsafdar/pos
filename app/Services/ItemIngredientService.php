@@ -7,9 +7,12 @@ use App\Interfaces\ItemIngredientServiceInterface;
 use App\Models\ItemIngredient;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class ItemIngredientService implements ItemIngredientServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all item ingredients with pagination
      *
@@ -18,7 +21,15 @@ class ItemIngredientService implements ItemIngredientServiceInterface
      */
     public function getAll(array $filters = []): LengthAwarePaginator
     {
-        $query = ItemIngredient::with(['item', 'inventoryItem']);
+        $query = ItemIngredient::with(['item.shop', 'inventoryItem.shop']);
+
+        // Filter by shop through item relationship
+        $user = auth()->user();
+        if ($user && $user->role && $user->role->name !== 'admin' && $user->shop_id) {
+            $query->whereHas('item', function($q) use ($user) {
+                $q->where('shop_id', $user->shop_id);
+            });
+        }
 
         if (isset($filters['item_id'])) {
             $query->where('item_id', $filters['item_id']);

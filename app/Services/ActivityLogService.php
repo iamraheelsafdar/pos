@@ -6,9 +6,12 @@ use App\Interfaces\ActivityLogServiceInterface;
 use App\Models\ActivityLog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class ActivityLogService implements ActivityLogServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all activity logs with pagination
      *
@@ -23,8 +26,15 @@ class ActivityLogService implements ActivityLogServiceInterface
             $query->where('user_id', $filters['user_id']);
         }
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['action'])) {

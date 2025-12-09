@@ -329,8 +329,7 @@ function createOrder() {
         return;
     }
     
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+            const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');
@@ -354,10 +353,13 @@ function createOrder() {
         return;
     }
     
+    // Get authenticated user ID
+    const user = @json(auth()->user());
+    
     // Ensure all item_ids are strings, not objects
     const orderData = {
         shop_id: shopId,
-        cashier_id: user.id,
+        cashier_id: user ? user.id : null,
         type: orderType,
         customer_id: customerId,
         table_id: tableId,

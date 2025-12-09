@@ -178,11 +178,9 @@ let currentPage = 1;
 
 function loadInventory(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/inventory?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/inventory?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -244,8 +242,7 @@ function editInventoryItem(id) {
 
 function updateInventoryItem() {
     const itemId = $('#editInventoryId').val();
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');
@@ -302,8 +299,7 @@ function submitStockAdjustment() {
 }
 
 function createInventoryItem() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');

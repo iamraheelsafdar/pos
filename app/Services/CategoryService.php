@@ -7,9 +7,12 @@ use App\Interfaces\CategoryServiceInterface;
 use App\Models\Category;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class CategoryService implements CategoryServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all categories with pagination
      *
@@ -20,8 +23,15 @@ class CategoryService implements CategoryServiceInterface
     {
         $query = Category::with('shop')->withCount('items');
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['search'])) {

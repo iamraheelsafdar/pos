@@ -7,9 +7,12 @@ use App\Interfaces\TableServiceInterface;
 use App\Models\Table;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class TableService implements TableServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all tables with pagination
      *
@@ -20,8 +23,15 @@ class TableService implements TableServiceInterface
     {
         $query = Table::with('shop');
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['status'])) {

@@ -8,12 +8,17 @@ use App\Models\Item;
 use App\Models\ItemVariant;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\ItemIngredient;
+use App\Models\InventoryItem;
+use App\Models\InventoryUsage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class OrderService implements OrderServiceInterface
 {
+    use HasShopAccess;
     /**
      * Get all orders with pagination
      *
@@ -24,8 +29,15 @@ class OrderService implements OrderServiceInterface
     {
         $query = Order::with(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['status'])) {
@@ -126,6 +138,9 @@ class OrderService implements OrderServiceInterface
                     'price' => $price,
                     'total' => $total,
                 ]);
+
+                // Deduct inventory based on item ingredients when order is paid/completed
+                // This will be done when order status changes to paid/completed
             }
 
             $discountAmount = 0;
@@ -160,6 +175,11 @@ class OrderService implements OrderServiceInterface
                 $customer->increment('total_orders');
                 $customer->increment('total_spent', $totalAmount);
                 $customer->update(['last_visit' => now()]);
+            }
+
+            // Deduct inventory when order is paid/completed
+            if (in_array($order->status, ['paid', 'completed'])) {
+                $this->deductInventoryForOrder($order);
             }
 
             return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
@@ -293,6 +313,9 @@ class OrderService implements OrderServiceInterface
             $customer->update(['last_visit' => now()]);
         }
 
+        // Deduct inventory when order is completed
+        $this->deductInventoryForOrder($order);
+
         return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
     }
 
@@ -305,22 +328,72 @@ class OrderService implements OrderServiceInterface
      */
     public function updateStatus(string $id, string $status): Order
     {
-        $order = Order::findOrFail($id);
-        $oldStatus = $order->status;
-        
-        $order->update([
-            'status' => $status,
-        ]);
+        return DB::transaction(function () use ($id, $status) {
+            $order = Order::findOrFail($id);
+            $oldStatus = $order->status;
+            
+            $order->update([
+                'status' => $status,
+            ]);
 
-        // Update customer stats when order becomes paid/completed
-        if ($order->customer_id && in_array($status, ['paid', 'completed']) && !in_array($oldStatus, ['paid', 'completed'])) {
-            $customer = $order->customer;
-            $customer->increment('total_orders');
-            $customer->increment('total_spent', $order->total_amount);
-            $customer->update(['last_visit' => now()]);
+            // Update customer stats when order becomes paid/completed
+            if ($order->customer_id && in_array($status, ['paid', 'completed']) && !in_array($oldStatus, ['paid', 'completed'])) {
+                $customer = $order->customer;
+                $customer->increment('total_orders');
+                $customer->increment('total_spent', $order->total_amount);
+                $customer->update(['last_visit' => now()]);
+            }
+
+            // Deduct inventory when order status changes to paid/completed
+            if (in_array($status, ['paid', 'completed']) && !in_array($oldStatus, ['paid', 'completed'])) {
+                $this->deductInventoryForOrder($order);
+            }
+
+            return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
+        });
+    }
+
+    /**
+     * Deduct inventory for order items based on ingredients
+     *
+     * @param Order $order
+     * @return void
+     */
+    private function deductInventoryForOrder(Order $order): void
+    {
+        // Load order items with their items and ingredients
+        $order->load(['orderItems.item.ingredients.inventoryItem']);
+
+        foreach ($order->orderItems as $orderItem) {
+            $item = $orderItem->item;
+            $quantity = $orderItem->quantity;
+
+            // Get item ingredients
+            $ingredients = $item->ingredients;
+
+            foreach ($ingredients as $ingredient) {
+                $inventoryItem = $ingredient->inventoryItem;
+                $quantityNeeded = $ingredient->quantity_used * $quantity;
+
+                // Check if sufficient stock
+                if ($inventoryItem->stock < $quantityNeeded) {
+                    throw new \Exception("Insufficient inventory stock for {$inventoryItem->name}. Required: {$quantityNeeded}, Available: {$inventoryItem->stock}");
+                }
+
+                // Deduct inventory
+                $inventoryItem->decrement('stock', $quantityNeeded);
+
+                // Record inventory usage
+                InventoryUsage::create([
+                    'id' => (string) Str::uuid(),
+                    'shop_id' => $order->shop_id,
+                    'inventory_item_id' => $inventoryItem->id,
+                    'used_for' => 'sale',
+                    'quantity' => $quantityNeeded,
+                    'note' => "Order #{$order->order_number} - Item: {$item->name}",
+                ]);
+            }
         }
-
-        return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
     }
 
     /**

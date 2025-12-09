@@ -146,11 +146,9 @@ let currentPage = 1;
 
 function loadDiscounts(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/discounts?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/discounts?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -275,8 +273,7 @@ function editDiscount(id) {
 }
 
 function updateDiscount(id) {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');

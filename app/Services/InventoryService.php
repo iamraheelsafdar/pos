@@ -9,9 +9,12 @@ use App\Models\StockAdjustment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Traits\HasShopAccess;
 
 class InventoryService implements InventoryServiceInterface
 {
+    use HasShopAccess;
+
     /**
      * Get all inventory items with pagination
      *
@@ -22,8 +25,15 @@ class InventoryService implements InventoryServiceInterface
     {
         $query = InventoryItem::with('shop');
 
+        // Apply role-based shop filtering
+        $this->applyShopFilter($query);
+
+        // Allow explicit shop_id filter for admin
         if (isset($filters['shop_id'])) {
-            $query->where('shop_id', $filters['shop_id']);
+            $user = auth()->user();
+            if ($user && $user->role && $user->role->name === 'admin') {
+                $query->where('shop_id', $filters['shop_id']);
+            }
         }
 
         if (isset($filters['low_stock'])) {

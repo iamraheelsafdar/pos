@@ -100,11 +100,9 @@ let currentPage = 1;
 
 function loadCustomers(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/customers?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/customers?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -202,8 +200,7 @@ function editCustomer(id) {
 }
 
 function updateCustomer(id) {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');

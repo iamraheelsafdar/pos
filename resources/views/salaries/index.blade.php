@@ -162,11 +162,9 @@ function renderStaffOptions() {
 
 function loadSalaries(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/salaries?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/salaries?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {

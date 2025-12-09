@@ -72,11 +72,9 @@ let currentPage = 1;
 
 function loadCategories(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/categories?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/categories?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -168,8 +166,7 @@ function editCategory(id, name) {
 }
 
 function updateCategory(id) {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');

@@ -92,11 +92,9 @@ let currentPage = 1;
 
 function loadTables(page = 1) {
     currentPage = page;
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
     apiCall({
-        url: `/api/tables?page=${page}&per_page=15${shopId ? '&shop_id=' + shopId : ''}`,
+        url: `/api/tables?page=${page}&per_page=15${getShopFilter()}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
@@ -145,8 +143,7 @@ function renderTables(tables) {
 }
 
 function createTable() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');
@@ -205,8 +202,7 @@ function editTable(id) {
 }
 
 function updateTable(id) {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
+    const shopId = getShopId();
     
     if (!shopId) {
         Toast.error('Shop ID is missing. Please contact administrator.');

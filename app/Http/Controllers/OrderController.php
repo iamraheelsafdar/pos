@@ -31,6 +31,13 @@ class OrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->only(['shop_id', 'status', 'shift_id', 'date_from', 'date_to', 'per_page']);
+        
+        // Don't pass shop_id from request if user is not admin - service will handle it
+        $user = auth()->user();
+        if ($user && $user->role && $user->role->name !== 'admin') {
+            unset($filters['shop_id']);
+        }
+        
         $orders = $this->orderService->getAll($filters);
         
         return ResponseHelper::success(OrderResource::collection($orders)->response()->getData(true));
