@@ -39,10 +39,59 @@
     </div>
 </div>
 
+<!-- Edit Shop Modal -->
+<div class="modal fade" id="editShopModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Shop</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editShopForm">
+                <input type="hidden" id="editShopId">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="editShopName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" id="editShopAddress" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control" id="editShopPhone">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="editShopStatus">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Shop</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
 waitForDependencies(function() {
     loadShops();
+    
+    $('#editShopForm').on('submit', function(e) {
+        e.preventDefault();
+        updateShop();
+    });
+    
+    $('#editShopModal').on('hidden.bs.modal', function() {
+        $('#editShopForm')[0].reset();
+    });
 });
 
 let currentPage = 1;
@@ -100,18 +149,42 @@ function viewShop(id) {
 }
 
 function editShop(id) {
-    // Load shop data
     apiCall({
         url: `/api/shops/${id}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 const shop = response.data;
-                // For now, just show a message - can implement edit modal later
-                Toast.info('Edit shop functionality - redirecting to details page');
-                setTimeout(() => {
-                    window.location.href = '/dashboard/shops/' + id;
-                }, 1000);
+                $('#editShopId').val(shop.id);
+                $('#editShopName').val(shop.name);
+                $('#editShopAddress').val(shop.address || '');
+                $('#editShopPhone').val(shop.phone || '');
+                $('#editShopStatus').val(shop.status || 'active');
+                $('#editShopModal').modal('show');
+            }
+        }
+    });
+}
+
+function updateShop() {
+    const shopId = $('#editShopId').val();
+    
+    const shopData = {
+        name: $('#editShopName').val(),
+        address: $('#editShopAddress').val() || null,
+        phone: $('#editShopPhone').val() || null,
+        status: $('#editShopStatus').val()
+    };
+    
+    apiCall({
+        url: `/api/shops/${shopId}`,
+        method: 'PUT',
+        data: shopData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#editShopModal').modal('hide');
+                loadShops(currentPage);
             }
         }
     });

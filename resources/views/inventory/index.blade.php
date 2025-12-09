@@ -79,6 +79,39 @@
     </div>
 </div>
 
+<!-- Edit Inventory Item Modal -->
+<div class="modal fade" id="editInventoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Inventory Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editInventoryForm">
+                <input type="hidden" id="editInventoryId">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="editInventoryName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unit *</label>
+                        <input type="text" class="form-control" id="editInventoryUnit" placeholder="e.g., kg, liter, piece" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Low Stock Alert</label>
+                        <input type="number" step="0.01" class="form-control" id="editLowStockAlert" min="0">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Adjust Stock Modal -->
 <div class="modal fade" id="adjustStockModal" tabindex="-1" aria-labelledby="adjustStockModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -126,9 +159,18 @@ waitForDependencies(function() {
         createInventoryItem();
     });
     
+    $('#editInventoryForm').on('submit', function(e) {
+        e.preventDefault();
+        updateInventoryItem();
+    });
+    
     $('#adjustStockForm').on('submit', function(e) {
         e.preventDefault();
         submitStockAdjustment();
+    });
+    
+    $('#editInventoryModal').on('hidden.bs.modal', function() {
+        $('#editInventoryForm')[0].reset();
     });
 });
 
@@ -170,14 +212,65 @@ function renderInventory(items) {
                 <td>${item.low_stock_alert || 'N/A'}</td>
                 <td><span class="badge bg-${isLowStock ? 'warning' : 'success'}">${isLowStock ? 'Low Stock' : 'In Stock'}</span></td>
                 <td>
-                    <button class="btn btn-sm btn-outline-primary" onclick="adjustStock('${item.id}')">
+                    <button class="btn btn-sm btn-outline-warning me-1" onclick="editInventoryItem('${item.id}')" title="Edit">
                         <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="adjustStock('${item.id}')" title="Adjust Stock">
+                        <i class="bi bi-box-arrow-in-up"></i>
                     </button>
                 </td>
             </tr>
         `;
     });
     $('#inventoryTable tbody').html(html);
+}
+
+function editInventoryItem(id) {
+    apiCall({
+        url: `/api/inventory/${id}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const item = response.data;
+                $('#editInventoryId').val(item.id);
+                $('#editInventoryName').val(item.name);
+                $('#editInventoryUnit').val(item.unit);
+                $('#editLowStockAlert').val(item.low_stock_alert || '');
+                $('#editInventoryModal').modal('show');
+            }
+        }
+    });
+}
+
+function updateInventoryItem() {
+    const itemId = $('#editInventoryId').val();
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const itemData = {
+        name: $('#editInventoryName').val(),
+        shop_id: shopId,
+        unit: $('#editInventoryUnit').val(),
+        low_stock_alert: $('#editLowStockAlert').val() ? parseFloat($('#editLowStockAlert').val()) : null
+    };
+    
+    apiCall({
+        url: `/api/inventory/${itemId}`,
+        method: 'PUT',
+        data: itemData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#editInventoryModal').modal('hide');
+                loadInventory(currentPage);
+            }
+        }
+    });
 }
 
 function adjustStock(id) {
@@ -202,7 +295,7 @@ function submitStockAdjustment() {
             if (response.success) {
                 $('#adjustStockModal').modal('hide');
                 $('#adjustStockForm')[0].reset();
-                loadInventory();
+                loadInventory(currentPage);
             }
         }
     });

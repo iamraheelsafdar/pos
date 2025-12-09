@@ -106,12 +106,13 @@ class InventoryService implements InventoryServiceInterface
      * @param string $id
      * @param float $quantity
      * @param string $type
+     * @param string|null $reason
      * @param string|null $notes
      * @return InventoryItem
      */
-    public function adjustStock(string $id, float $quantity, string $type, ?string $notes = null): InventoryItem
+    public function adjustStock(string $id, float $quantity, string $type, ?string $reason = null, ?string $notes = null): InventoryItem
     {
-        return DB::transaction(function () use ($id, $quantity, $type, $notes) {
+        return DB::transaction(function () use ($id, $quantity, $type, $reason, $notes) {
             $item = InventoryItem::findOrFail($id);
             
             $oldStock = $item->stock;
@@ -135,6 +136,7 @@ class InventoryService implements InventoryServiceInterface
                 'quantity' => $quantity,
                 'previous_stock' => $oldStock,
                 'new_stock' => $item->fresh()->stock,
+                'reason' => $reason,
                 'notes' => $notes,
             ]);
 

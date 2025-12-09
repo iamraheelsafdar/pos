@@ -52,6 +52,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="supplierForm">
+                <input type="hidden" id="supplierEditId">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="supplierName" class="form-label">Name *</label>
@@ -88,7 +89,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Create Supplier</button>
+                    <button type="submit" class="btn btn-primary" id="supplierSubmitBtn">Create Supplier</button>
                 </div>
             </form>
         </div>
@@ -102,7 +103,20 @@ waitForDependencies(function() {
     
     $('#supplierForm').on('submit', function(e) {
         e.preventDefault();
-        createSupplier();
+        const editId = $('#supplierEditId').val();
+        if (editId) {
+            updateSupplier();
+        } else {
+            createSupplier();
+        }
+    });
+    
+    $('#addSupplierModal').on('hidden.bs.modal', function() {
+        $('#supplierForm')[0].reset();
+        $('#supplierEditId').val('');
+        $('#supplierActive').prop('checked', true);
+        $('#addSupplierModalLabel').text('New Supplier');
+        $('#supplierSubmitBtn').text('Create Supplier');
     });
 });
 
@@ -144,14 +158,64 @@ function renderSuppliers(suppliers) {
                 <td>${supplier.phone || 'N/A'}</td>
                 <td><span class="badge bg-${statusClass}">${supplier.is_active ? 'Active' : 'Inactive'}</span></td>
                 <td>
-                    <button class="btn btn-sm btn-outline-primary">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="viewSupplier('${supplier.id}')" title="View">
                         <i class="bi bi-eye"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning me-1" onclick="editSupplier('${supplier.id}')" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteSupplier('${supplier.id}')" title="Delete">
+                        <i class="bi bi-trash"></i>
                     </button>
                 </td>
             </tr>
         `;
     });
     $('#suppliersTable tbody').html(html);
+}
+
+function viewSupplier(id) {
+    window.location.href = '/dashboard/suppliers/' + id;
+}
+
+function editSupplier(id) {
+    apiCall({
+        url: `/api/suppliers/${id}`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const supplier = response.data;
+                $('#supplierEditId').val(supplier.id);
+                $('#supplierName').val(supplier.name);
+                $('#contactPerson').val(supplier.contact_person || '');
+                $('#supplierEmail').val(supplier.email || '');
+                $('#supplierPhone').val(supplier.phone || '');
+                $('#supplierAddress').val(supplier.address || '');
+                $('#supplierNotes').val(supplier.notes || '');
+                $('#supplierActive').prop('checked', supplier.is_active || false);
+                $('#addSupplierModalLabel').text('Edit Supplier');
+                $('#supplierSubmitBtn').text('Update Supplier');
+                $('#addSupplierModal').modal('show');
+            }
+        }
+    });
+}
+
+function deleteSupplier(id) {
+    if (!confirm('Are you sure you want to delete this supplier?')) {
+        return;
+    }
+    
+    apiCall({
+        url: `/api/suppliers/${id}`,
+        method: 'DELETE',
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                loadSuppliers(currentPage);
+            }
+        }
+    });
 }
 
 function createSupplier() {
@@ -182,9 +246,42 @@ function createSupplier() {
         onSuccess: function(response) {
             if (response.success) {
                 $('#addSupplierModal').modal('hide');
-                $('#supplierForm')[0].reset();
-                $('#supplierActive').prop('checked', true);
-                loadSuppliers();
+                loadSuppliers(currentPage);
+            }
+        }
+    });
+}
+
+function updateSupplier() {
+    const supplierId = $('#supplierEditId').val();
+    const user = @json(auth()->user());
+    const shopId = user.shop_id;
+    
+    if (!shopId) {
+        Toast.error('Shop ID is missing. Please contact administrator.');
+        return;
+    }
+    
+    const supplierData = {
+        name: $('#supplierName').val(),
+        shop_id: shopId,
+        contact_person: $('#contactPerson').val() || null,
+        email: $('#supplierEmail').val() || null,
+        phone: $('#supplierPhone').val() || null,
+        address: $('#supplierAddress').val() || null,
+        notes: $('#supplierNotes').val() || null,
+        is_active: $('#supplierActive').is(':checked') ? true : false
+    };
+    
+    apiCall({
+        url: `/api/suppliers/${supplierId}`,
+        method: 'PUT',
+        data: supplierData,
+        showSuccessToast: true,
+        onSuccess: function(response) {
+            if (response.success) {
+                $('#addSupplierModal').modal('hide');
+                loadSuppliers(currentPage);
             }
         }
     });

@@ -110,6 +110,7 @@ class InventoryController extends Controller
             $request->validate([
                 'quantity' => 'required|numeric|min:0',
                 'type' => 'required|string|in:add,subtract,set',
+                'reason' => 'nullable|string|max:50',
                 'notes' => 'nullable|string',
             ]);
 
@@ -117,6 +118,7 @@ class InventoryController extends Controller
                 $id,
                 $request->quantity,
                 $request->type,
+                $request->reason,
                 $request->notes
             );
             

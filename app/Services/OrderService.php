@@ -151,7 +151,16 @@ class OrderService implements OrderServiceInterface
                 'tax' => $tax,
                 'service_charges' => $serviceCharges,
                 'total_amount' => $totalAmount,
+                'status' => 'paid', // Assuming immediate payment for simplicity
             ]);
+
+            // Update customer stats if customer exists and order is paid/completed
+            if ($order->customer_id && in_array($order->status, ['paid', 'completed'])) {
+                $customer = $order->customer;
+                $customer->increment('total_orders');
+                $customer->increment('total_spent', $totalAmount);
+                $customer->update(['last_visit' => now()]);
+            }
 
             return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
         });
@@ -297,10 +306,19 @@ class OrderService implements OrderServiceInterface
     public function updateStatus(string $id, string $status): Order
     {
         $order = Order::findOrFail($id);
+        $oldStatus = $order->status;
         
         $order->update([
             'status' => $status,
         ]);
+
+        // Update customer stats when order becomes paid/completed
+        if ($order->customer_id && in_array($status, ['paid', 'completed']) && !in_array($oldStatus, ['paid', 'completed'])) {
+            $customer = $order->customer;
+            $customer->increment('total_orders');
+            $customer->increment('total_spent', $order->total_amount);
+            $customer->update(['last_visit' => now()]);
+        }
 
         return $order->fresh(['shop', 'cashier', 'customer', 'table', 'discount', 'shift', 'orderItems.item', 'orderItems.variant']);
     }

@@ -55,9 +55,10 @@ interface InventoryServiceInterface
      * @param string $id
      * @param float $quantity
      * @param string $type
+     * @param string|null $reason
      * @param string|null $notes
      * @return InventoryItem
      */
-    public function adjustStock(string $id, float $quantity, string $type, ?string $notes = null): InventoryItem;
+    public function adjustStock(string $id, float $quantity, string $type, ?string $reason = null, ?string $notes = null): InventoryItem;
 }
 
