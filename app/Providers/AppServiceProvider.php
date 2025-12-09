@@ -113,6 +113,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Interfaces\ActivityLogServiceInterface::class,
             \App\Services\ActivityLogService::class
         );
+        
+        $this->app->bind(
+            \App\Interfaces\UserServiceInterface::class,
+            \App\Services\UserService::class
+        );
     }
 
     /**

@@ -108,6 +108,20 @@
         <li class="sidebar-menu-item">
             <span class="sidebar-menu-label">Settings</span>
         </li>
+        @php
+            $user = auth()->user();
+            $isAdmin = $user && $user->role && $user->role->name === 'admin';
+        @endphp
+        @if($isAdmin)
+        <li class="sidebar-menu-item">
+            <a href="{{ route('dashboard.users.index') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.users.*') ? 'active' : '' }}">
+                <span class="sidebar-menu-icon">
+                    <i class="bi bi-people"></i>
+                </span>
+                <span class="sidebar-menu-text">Users</span>
+            </a>
+        </li>
+        @endif
         <li class="sidebar-menu-item">
             <a href="{{ route('dashboard.shops.index') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.shops.*') ? 'active' : '' }}">
                 <span class="sidebar-menu-icon">

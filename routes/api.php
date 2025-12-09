@@ -101,4 +101,13 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Shop Settings
     Route::get('/shop-settings', [\App\Http\Controllers\Api\ShopSettingController::class, 'index']);
     Route::post('/shop-settings', [\App\Http\Controllers\Api\ShopSettingController::class, 'store']);
+
+    // Users (Admin only)
+    Route::apiResource('users', \App\Http\Controllers\UserController::class);
+    
+    // Roles
+    Route::get('/roles', function () {
+        $roles = \App\Models\Role::all();
+        return \App\Helpers\ResponseHelper::success($roles, 'Roles retrieved successfully');
+    });
 });

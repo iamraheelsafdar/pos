@@ -109,6 +109,12 @@ Route::middleware(['web.auth'])->prefix('dashboard')->name('dashboard.')->group(
         Route::get('/', [\App\Http\Controllers\Web\SalaryController::class, 'index'])->name('index');
         Route::get('/{id}', [\App\Http\Controllers\Web\SalaryController::class, 'show'])->name('show');
     });
+
+    // Users (Admin only)
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\UserController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\UserController::class, 'show'])->name('show');
+    });
 });
 
 Route::middleware(['web.auth'])->group(function () {
