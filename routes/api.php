@@ -39,6 +39,10 @@ Route::middleware(['jwt.auth'])->group(function () {
 
     // Items
     Route::apiResource('items', \App\Http\Controllers\ItemController::class);
+    
+    // Item Variants
+    Route::get('/items/{itemId}/variants', [\App\Http\Controllers\ItemVariantController::class, 'index']);
+    Route::apiResource('item-variants', \App\Http\Controllers\ItemVariantController::class);
 
     // Customers
     Route::apiResource('customers', \App\Http\Controllers\CustomerController::class);

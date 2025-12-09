@@ -27,6 +27,12 @@ class FixDiscountsAndOrdersNullableFields extends Migration
      */
     public function down()
     {
+        // Update NULL values to default dates before making columns NOT NULL
+        DB::statement("UPDATE discounts SET start_date = CURDATE() WHERE start_date IS NULL");
+        DB::statement("UPDATE discounts SET end_date = DATE_ADD(CURDATE(), INTERVAL 1 YEAR) WHERE end_date IS NULL");
+        DB::statement("UPDATE orders SET payment_method = 'cash' WHERE payment_method IS NULL");
+        
+        // Now we can safely make them NOT NULL
         DB::statement('ALTER TABLE discounts MODIFY start_date DATE NOT NULL');
         DB::statement('ALTER TABLE discounts MODIFY end_date DATE NOT NULL');
         DB::statement('ALTER TABLE orders MODIFY payment_method VARCHAR(20) NOT NULL');

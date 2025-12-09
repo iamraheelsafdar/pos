@@ -106,6 +106,32 @@
     </div>
 </div>
 
+<!-- Variant Selection Modal -->
+<div class="modal fade" id="variantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Select Variant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="variantItemId">
+                <input type="hidden" id="variantItemName">
+                <div class="mb-3">
+                    <label class="form-label">Choose Variant *</label>
+                    <select class="form-select" id="variantSelect" required>
+                        <option value="">Select Variant</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmVariantSelection()">Add to Order</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('styles')
 <style>
     .order-item-card {
@@ -187,14 +213,61 @@ waitForDependencies(function() {
 
 function loadItems() {
     apiCall({
-        url: '/api/items',
+        url: '/api/items?per_page=1000',
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 items = response.data.data || [];
-                renderItems(items);
+                
+                // Initialize variants array for all items
+                items.forEach(function(item) {
+                    if (!item.variants) {
+                        item.variants = [];
+                    }
+                });
+                
+                // Load variants only for items that have has_variants = true
+                let variantLoadPromises = [];
+                items.forEach(function(item) {
+                    // Strictly check if has_variants is true
+                    if (item.has_variants === true) {
+                        variantLoadPromises.push(loadItemVariants(item));
+                    } else {
+                        // Ensure items without variants have empty array
+                        item.variants = [];
+                    }
+                });
+                
+                // Wait for all variant loads to complete, then render
+                Promise.all(variantLoadPromises).then(function() {
+                    renderItems(items);
+                }).catch(function() {
+                    // If any fail, still render items
+                    renderItems(items);
+                });
             }
         }
+    });
+}
+
+function loadItemVariants(item) {
+    return new Promise(function(resolve, reject) {
+        apiCall({
+            url: `/api/items/${item.id}/variants`,
+            method: 'GET',
+            onSuccess: function(response) {
+                if (response.success && response.data) {
+                    item.variants = Array.isArray(response.data) ? response.data : [];
+                } else {
+                    item.variants = [];
+                }
+                resolve();
+            },
+            onError: function() {
+                item.variants = [];
+                resolve(); // Resolve anyway to not block rendering
+            }
+        });
     });
 }
 
@@ -251,14 +324,24 @@ function renderItems(itemsToRender) {
     
     let html = '';
     itemsToRender.forEach(function(item) {
+        // Strictly check: item must have has_variants=true AND have variants array with at least one variant
+        const hasVariants = item.has_variants === true && 
+                           Array.isArray(item.variants) && 
+                           item.variants.length > 0;
+        
+        const displayPrice = hasVariants ? 'From ' + formatCurrency(item.variants[0]?.price || item.price || 0) : formatCurrency(item.price || 0);
+        
+        // Only pass variants if hasVariants is true, otherwise pass null
+        const variantsParam = hasVariants ? JSON.stringify(item.variants).replace(/"/g, '&quot;') : 'null';
+        
         html += `
             <div class="col-md-6 col-lg-4">
                 <div class="card border h-100">
                     <div class="card-body">
                         <h6 class="card-title">${item.name}</h6>
                         <p class="text-muted small mb-2">${item.description || ''}</p>
-                        <p class="fw-bold text-primary mb-3">${formatCurrency(item.price || 0)}</p>
-                        <button class="btn btn-sm btn-primary w-100" onclick="addToOrder('${item.id}', '${item.name}', ${item.price})">
+                        <p class="fw-bold text-primary mb-3">${displayPrice}</p>
+                        <button class="btn btn-sm btn-primary w-100" onclick="addToOrder('${item.id}', '${item.name}', ${item.price || 0}, ${variantsParam})">
                             <i class="bi bi-plus"></i> Add
                         </button>
                     </div>
@@ -276,8 +359,72 @@ function filterItems(search) {
     renderItems(filtered);
 }
 
-function addToOrder(itemId, itemName, price) {
-    const existing = orderItems.find(item => item.item_id === itemId);
+function addToOrder(itemId, itemName, price, variantsJson) {
+    // Check if variantsJson is null, undefined, or empty string
+    if (!variantsJson || variantsJson === 'null' || variantsJson === 'undefined') {
+        // No variants, add directly
+        addItemToOrder(itemId, itemName, price, null);
+        return;
+    }
+    
+    let variants = null;
+    try {
+        // Parse variants if it's a string
+        if (typeof variantsJson === 'string') {
+            variants = JSON.parse(variantsJson.replace(/&quot;/g, '"'));
+        } else {
+            variants = variantsJson;
+        }
+    } catch (e) {
+        console.error('Error parsing variants:', e);
+        // If parsing fails, treat as no variants
+        addItemToOrder(itemId, itemName, price, null);
+        return;
+    }
+    
+    // Only show variant modal if we have valid variants array with at least one variant
+    if (variants && Array.isArray(variants) && variants.length > 0) {
+        showVariantSelectionModal(itemId, itemName, variants);
+    } else {
+        // No valid variants, add directly
+        addItemToOrder(itemId, itemName, price, null);
+    }
+}
+
+function showVariantSelectionModal(itemId, itemName, variants) {
+    let html = '<option value="">Select Variant</option>';
+    variants.forEach(function(variant) {
+        html += `<option value="${variant.id}" data-price="${variant.price || 0}">${variant.name} - ${formatCurrency(variant.price || 0)}</option>`;
+    });
+    
+    $('#variantSelect').html(html);
+    $('#variantItemId').val(itemId);
+    $('#variantItemName').val(itemName);
+    $('#variantModal').modal('show');
+}
+
+function confirmVariantSelection() {
+    const itemId = $('#variantItemId').val();
+    const itemName = $('#variantItemName').val();
+    const variantId = $('#variantSelect').val();
+    const selectedOption = $('#variantSelect option:selected');
+    const price = parseFloat(selectedOption.data('price')) || 0;
+    const variantName = selectedOption.text().split(' - ')[0];
+    
+    if (!variantId) {
+        Toast.warning('Please select a variant');
+        return;
+    }
+    
+    $('#variantModal').modal('hide');
+    addItemToOrder(itemId, itemName + ' (' + variantName + ')', price, variantId);
+}
+
+function addItemToOrder(itemId, itemName, price, variantId) {
+    const existing = orderItems.find(item => 
+        item.item_id === itemId && item.variant_id === variantId
+    );
+    
     if (existing) {
         existing.quantity++;
     } else {
@@ -285,6 +432,7 @@ function addToOrder(itemId, itemName, price) {
             item_id: itemId,
             name: itemName,
             price: price,
+            variant_id: variantId || null,
             quantity: 1
         });
     }
