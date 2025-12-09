@@ -43,6 +43,11 @@ class ShopDTO
      */
     public static function fromRequest(array $data): self
     {
+        // organizer_id is required for create, optional for update (will be set from existing shop)
+        if (!isset($data['organizer_id']) || empty($data['organizer_id'])) {
+            throw new \InvalidArgumentException('organizer_id is required');
+        }
+        
         return new self(
             $data['name'],
             $data['organizer_id'],

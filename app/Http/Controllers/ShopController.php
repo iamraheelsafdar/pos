@@ -72,7 +72,15 @@ class ShopController extends Controller
      */
     public function update(UpdateShopRequest $request, string $id): JsonResponse
     {
-        $dto = ShopDTO::fromRequest($request->validated());
+        $validated = $request->validated();
+        
+        // If organizer_id is not provided, get it from existing shop
+        if (!isset($validated['organizer_id'])) {
+            $existingShop = $this->shopService->getById($id);
+            $validated['organizer_id'] = $existingShop->organizer_id;
+        }
+        
+        $dto = ShopDTO::fromRequest($validated);
         $shop = $this->shopService->update($id, $dto);
         
         return ResponseHelper::success(new ShopResource($shop), 'Shop updated successfully');
