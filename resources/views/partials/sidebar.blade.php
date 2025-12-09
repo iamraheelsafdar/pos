@@ -78,6 +78,34 @@
         </li>
 
         <li class="sidebar-menu-item">
+            <span class="sidebar-menu-label">HR & Finance</span>
+        </li>
+        <li class="sidebar-menu-item">
+            <a href="{{ route('dashboard.staff.index') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.staff.*') ? 'active' : '' }}">
+                <span class="sidebar-menu-icon">
+                    <i class="bi bi-people-fill"></i>
+                </span>
+                <span class="sidebar-menu-text">Staff</span>
+            </a>
+        </li>
+        <li class="sidebar-menu-item">
+            <a href="{{ route('dashboard.salaries.index') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.salaries.*') ? 'active' : '' }}">
+                <span class="sidebar-menu-icon">
+                    <i class="bi bi-cash-coin"></i>
+                </span>
+                <span class="sidebar-menu-text">Salaries</span>
+            </a>
+        </li>
+        <li class="sidebar-menu-item">
+            <a href="{{ route('dashboard.expenses.index') }}" class="sidebar-menu-link {{ request()->routeIs('dashboard.expenses.*') ? 'active' : '' }}">
+                <span class="sidebar-menu-icon">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </span>
+                <span class="sidebar-menu-text">Expenses</span>
+            </a>
+        </li>
+
+        <li class="sidebar-menu-item">
             <span class="sidebar-menu-label">Settings</span>
         </li>
         <li class="sidebar-menu-item">

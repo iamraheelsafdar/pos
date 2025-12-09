@@ -91,6 +91,24 @@ Route::middleware(['web.auth'])->prefix('dashboard')->name('dashboard.')->group(
 
     // Settings
     Route::get('/settings', [\App\Http\Controllers\Web\SettingsController::class, 'index'])->name('settings');
+
+    // Staff
+    Route::prefix('staff')->name('staff.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\StaffController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\StaffController::class, 'show'])->name('show');
+    });
+
+    // Expenses
+    Route::prefix('expenses')->name('expenses.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\ExpenseController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\ExpenseController::class, 'show'])->name('show');
+    });
+
+    // Salaries
+    Route::prefix('salaries')->name('salaries.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Web\SalaryController::class, 'index'])->name('index');
+        Route::get('/{id}', [\App\Http\Controllers\Web\SalaryController::class, 'show'])->name('show');
+    });
 });
 
 Route::middleware(['web.auth'])->group(function () {

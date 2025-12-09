@@ -64,4 +64,33 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Inventory
     Route::apiResource('inventory', \App\Http\Controllers\InventoryController::class);
     Route::post('/inventory/{id}/adjust-stock', [\App\Http\Controllers\InventoryController::class, 'adjustStock']);
+
+    // Staff
+    Route::apiResource('staff', \App\Http\Controllers\StaffController::class);
+
+    // Expenses
+    Route::apiResource('expenses', \App\Http\Controllers\ExpenseController::class);
+
+    // Salaries
+    Route::apiResource('salaries', \App\Http\Controllers\SalaryController::class);
+
+    // Inventory Purchases
+    Route::apiResource('inventory-purchases', \App\Http\Controllers\InventoryPurchaseController::class);
+
+    // Inventory Usage
+    Route::apiResource('inventory-usage', \App\Http\Controllers\InventoryUsageController::class);
+
+    // Item Ingredients
+    Route::apiResource('item-ingredients', \App\Http\Controllers\ItemIngredientController::class);
+
+    // Payments
+    Route::apiResource('payments', \App\Http\Controllers\PaymentController::class);
+
+    // Receipts
+    Route::apiResource('receipts', \App\Http\Controllers\ReceiptController::class);
+    Route::post('/receipts/{id}/mark-printed', [\App\Http\Controllers\ReceiptController::class, 'markAsPrinted']);
+
+    // Activity Logs
+    Route::get('/activity-logs', [\App\Http\Controllers\ActivityLogController::class, 'index']);
+    Route::get('/activity-logs/{id}', [\App\Http\Controllers\ActivityLogController::class, 'show']);
 });

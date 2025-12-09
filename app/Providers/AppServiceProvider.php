@@ -68,6 +68,51 @@ class AppServiceProvider extends ServiceProvider
             \App\Interfaces\InventoryServiceInterface::class,
             \App\Services\InventoryService::class
         );
+        
+        $this->app->bind(
+            \App\Interfaces\StaffServiceInterface::class,
+            \App\Services\StaffService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\ExpenseServiceInterface::class,
+            \App\Services\ExpenseService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\SalaryServiceInterface::class,
+            \App\Services\SalaryService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\InventoryPurchaseServiceInterface::class,
+            \App\Services\InventoryPurchaseService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\InventoryUsageServiceInterface::class,
+            \App\Services\InventoryUsageService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\ItemIngredientServiceInterface::class,
+            \App\Services\ItemIngredientService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\PaymentServiceInterface::class,
+            \App\Services\PaymentService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\ReceiptServiceInterface::class,
+            \App\Services\ReceiptService::class
+        );
+        
+        $this->app->bind(
+            \App\Interfaces\ActivityLogServiceInterface::class,
+            \App\Services\ActivityLogService::class
+        );
     }
 
     /**

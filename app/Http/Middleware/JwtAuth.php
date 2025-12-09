@@ -25,6 +25,10 @@ class JwtAuth
             if ($sessionUser) {
                 $request->merge(['user' => $sessionUser]);
                 Auth::setUser($sessionUser);
+                
+                // Log activity
+                $this->logActivity($sessionUser->id, $sessionUser->shop_id, $request);
+                
                 return $next($request);
             }
         } catch (\Exception $e) {
@@ -76,7 +80,40 @@ class JwtAuth
             return ResponseHelper::unauthorized('Authentication failed: ' . $e->getMessage());
         }
         
+        // Log activity for JWT authenticated users
+        if (Auth::check()) {
+            $this->logActivity(Auth::id(), Auth::user()->shop_id, $request);
+        }
+        
         return $next($request);
+    }
+
+    /**
+     * Log user activity
+     *
+     * @param string $userId
+     * @param string|null $shopId
+     * @param Request $request
+     * @return void
+     */
+    private function logActivity(string $userId, ?string $shopId, Request $request): void
+    {
+        try {
+            $action = $request->method() . ' ' . $request->path();
+            $ip = $request->ip();
+            $userAgent = $request->userAgent() ?? 'Unknown';
+            
+            app(\App\Interfaces\ActivityLogServiceInterface::class)->log(
+                $userId,
+                $shopId,
+                $action,
+                $ip,
+                $userAgent
+            );
+        } catch (\Exception $e) {
+            // Silently fail activity logging to not break the request
+            \Log::error('Failed to log activity: ' . $e->getMessage());
+        }
     }
 }
 
