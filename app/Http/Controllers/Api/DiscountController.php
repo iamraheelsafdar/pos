@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Discount\DiscountDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Discount\StoreDiscountRequest;
 use App\Http\Resources\DiscountResource;
 use App\Interfaces\DiscountServiceInterface;
@@ -31,8 +32,15 @@ class DiscountController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->only(['shop_id', 'is_active', 'search', 'per_page']);
+
+        // If searching by code, also search by code field
+        if (isset($filters['search'])) {
+            $code = strtoupper(trim($filters['search']));
+            $filters['code'] = $code;
+        }
+
         $discounts = $this->discountService->getAll($filters);
-        
+
         return ResponseHelper::success(DiscountResource::collection($discounts)->response()->getData(true));
     }
 
@@ -58,7 +66,7 @@ class DiscountController extends Controller
     {
         $dto = DiscountDTO::fromRequest($request->validated());
         $discount = $this->discountService->create($dto);
-        
+
         return ResponseHelper::created(new DiscountResource($discount), 'Discount created successfully');
     }
 
@@ -87,7 +95,7 @@ class DiscountController extends Controller
 
         $dto = DiscountDTO::fromRequest($request->all());
         $discount = $this->discountService->update($id, $dto);
-        
+
         return ResponseHelper::success(new DiscountResource($discount), 'Discount updated successfully');
     }
 

@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Item\ItemDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Item\StoreItemRequest;
 use App\Http\Requests\Item\UpdateItemRequest;
 use App\Http\Resources\ItemResource;
@@ -33,7 +34,7 @@ class ItemController extends Controller
     {
         $filters = $request->only(['shop_id', 'category_id', 'search', 'per_page']);
         $items = $this->itemService->getAll($filters);
-        
+
         return ResponseHelper::success(ItemResource::collection($items)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class ItemController extends Controller
     {
         $dto = ItemDTO::fromRequest($request->validated());
         $item = $this->itemService->create($dto);
-        
+
         return ResponseHelper::created(new ItemResource($item), 'Item created successfully');
     }
 
@@ -74,7 +75,7 @@ class ItemController extends Controller
     {
         $dto = ItemDTO::fromRequest($request->validated());
         $item = $this->itemService->update($id, $dto);
-        
+
         return ResponseHelper::success(new ItemResource($item), 'Item updated successfully');
     }
 

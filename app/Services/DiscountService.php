@@ -44,8 +44,13 @@ class DiscountService implements DiscountServiceInterface
                   ->orWhere('name', 'like', '%' . $filters['search'] . '%');
             });
         }
+        
+        // Also allow direct code search
+        if (isset($filters['code'])) {
+            $query->where('code', $filters['code']);
+        }
 
-        return $query->paginate($filters['per_page'] ?? 15);
+        return $query->orderBy('created_at', 'desc')->paginate($filters['per_page'] ?? 15);
     }
 
     /**

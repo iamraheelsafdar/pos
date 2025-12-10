@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Payment\PaymentDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Payment\StorePaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Interfaces\PaymentServiceInterface;
@@ -32,7 +33,7 @@ class PaymentController extends Controller
     {
         $filters = $request->only(['shop_id', 'order_id', 'payment_method', 'date_from', 'date_to', 'per_page']);
         $payments = $this->paymentService->getAll($filters);
-        
+
         return ResponseHelper::success(PaymentResource::collection($payments)->response()->getData(true));
     }
 
@@ -58,7 +59,7 @@ class PaymentController extends Controller
     {
         $dto = PaymentDTO::fromRequest($request->validated());
         $payment = $this->paymentService->create($dto);
-        
+
         return ResponseHelper::created(new PaymentResource($payment), 'Payment created successfully');
     }
 

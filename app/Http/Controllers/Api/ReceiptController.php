@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Receipt\ReceiptDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Receipt\StoreReceiptRequest;
 use App\Http\Resources\ReceiptResource;
 use App\Interfaces\ReceiptServiceInterface;
@@ -33,7 +34,7 @@ class ReceiptController extends Controller
     {
         $filters = $request->only(['shop_id', 'order_id', 'is_printed', 'per_page']);
         $receipts = $this->receiptService->getAll($filters);
-        
+
         return ResponseHelper::success(ReceiptResource::collection($receipts)->response()->getData(true));
     }
 
@@ -58,15 +59,15 @@ class ReceiptController extends Controller
     public function store(StoreReceiptRequest $request): JsonResponse
     {
         $data = $request->validated();
-        
+
         // Generate receipt number if not provided
         if (!isset($data['receipt_number'])) {
             $data['receipt_number'] = 'RCP-' . strtoupper(Str::random(8));
         }
-        
+
         $dto = ReceiptDTO::fromRequest($data);
         $receipt = $this->receiptService->create($dto);
-        
+
         return ResponseHelper::created(new ReceiptResource($receipt), 'Receipt created successfully');
     }
 

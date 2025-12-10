@@ -14,6 +14,14 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showSearch' => true,
+        'customFilters' => [
+            ['name' => 'low_stock', 'label' => 'Low Stock Only', 'type' => 'select', 'options' => ['1' => 'Yes', '0' => 'No']]
+        ]
+    ])
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -176,21 +184,57 @@ waitForDependencies(function() {
 
 let currentPage = 1;
 
-function loadInventory(page = 1) {
+function loadInventory(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/inventory?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/inventory?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderInventory(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadInventory);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadInventory(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadInventory(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadInventory(1, {});
+    updateFilterBadge();
 }
 
 function renderInventory(items) {

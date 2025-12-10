@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Supplier\SupplierDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Supplier\StoreSupplierRequest;
 use App\Http\Resources\SupplierResource;
 use App\Interfaces\SupplierServiceInterface;
@@ -32,7 +33,7 @@ class SupplierController extends Controller
     {
         $filters = $request->only(['shop_id', 'is_active', 'search', 'per_page']);
         $suppliers = $this->supplierService->getAll($filters);
-        
+
         return ResponseHelper::success(SupplierResource::collection($suppliers)->response()->getData(true));
     }
 
@@ -58,7 +59,7 @@ class SupplierController extends Controller
     {
         $dto = SupplierDTO::fromRequest($request->validated());
         $supplier = $this->supplierService->create($dto);
-        
+
         return ResponseHelper::created(new SupplierResource($supplier), 'Supplier created successfully');
     }
 
@@ -84,7 +85,7 @@ class SupplierController extends Controller
 
         $dto = SupplierDTO::fromRequest($request->all());
         $supplier = $this->supplierService->update($id, $dto);
-        
+
         return ResponseHelper::success(new SupplierResource($supplier), 'Supplier updated successfully');
     }
 

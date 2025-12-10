@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Salary\SalaryDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Salary\StoreSalaryRequest;
 use App\Http\Requests\Salary\UpdateSalaryRequest;
 use App\Http\Resources\SalaryResource;
@@ -33,7 +34,7 @@ class SalaryController extends Controller
     {
         $filters = $request->only(['shop_id', 'staff_id', 'month', 'status', 'per_page']);
         $salaries = $this->salaryService->getAll($filters);
-        
+
         return ResponseHelper::success(SalaryResource::collection($salaries)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class SalaryController extends Controller
     {
         $dto = SalaryDTO::fromRequest($request->validated());
         $salary = $this->salaryService->create($dto);
-        
+
         return ResponseHelper::created(new SalaryResource($salary), 'Salary created successfully');
     }
 
@@ -74,7 +75,7 @@ class SalaryController extends Controller
     {
         $dto = SalaryDTO::fromRequest($request->validated());
         $salary = $this->salaryService->update($id, $dto);
-        
+
         return ResponseHelper::success(new SalaryResource($salary), 'Salary updated successfully');
     }
 

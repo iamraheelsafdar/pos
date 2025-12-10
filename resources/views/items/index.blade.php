@@ -14,6 +14,15 @@
         </a>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showSearch' => true,
+        'customFilters' => [
+            ['name' => 'category_id', 'label' => 'Category', 'type' => 'select', 'options' => []]
+        ]
+    ])
+    
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -38,9 +47,10 @@
                     </tbody>
                 </table>
             </div>
-            <div id="paginationContainer"></div>
         </div>
     </div>
+    <div id="paginationContainer"></div>
+    @include('partials.pagination')
 </div>
 
 <!-- Edit Item Modal -->
@@ -108,10 +118,14 @@
 <script>
 let currentPage = 1;
 let categories = [];
-
 let shops = [];
 
 waitForDependencies(function() {
+    if (typeof $ === 'undefined') {
+        console.error('jQuery is not loaded');
+        return;
+    }
+    
     loadCategories();
     loadShops();
     loadItems(1);
@@ -123,7 +137,9 @@ waitForDependencies(function() {
     
     $('#editItemModal').on('hidden.bs.modal', function() {
         $('#editItemForm')[0].reset();
-        $('#editShopIdsSelect').val([]);
+        if ($('#editShopIdsSelect').length) {
+            $('#editShopIdsSelect').val([]);
+        }
     });
 });
 
@@ -183,6 +199,10 @@ function loadShops() {
 }
 
 function renderShopOptions(selector, shopsList) {
+    if (typeof $ === 'undefined') {
+        console.error('jQuery is not loaded');
+        return;
+    }
     let html = '';
     shopsList.forEach(function(shop) {
         html += `<option value="${shop.id}">${shop.name}</option>`;
@@ -198,12 +218,18 @@ function loadCategories() {
             if (response.success && response.data) {
                 categories = response.data.data || [];
                 renderCategoryOptions('#editItemCategory', categories);
+                // Also populate filter dropdown
+                renderCategoryOptions('#filterCategoryid', categories);
             }
         }
     });
 }
 
 function renderCategoryOptions(selector, cats) {
+    if (typeof $ === 'undefined') {
+        console.error('jQuery is not loaded');
+        return;
+    }
     let html = '<option value="">Select Category</option>';
     cats.forEach(function(cat) {
         html += `<option value="${cat.id}">${cat.name}</option>`;
@@ -211,28 +237,79 @@ function renderCategoryOptions(selector, cats) {
     $(selector).html(html);
 }
 
-function loadItems(page = 1) {
+function loadItems(page = 1, filters = {}) {
     currentPage = page;
     
+    // Build query string with filters
+    let queryParams = `page=${page}&per_page=15`;
+    
+    // Add shop filter if user is not admin
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    // Add custom filters
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/items?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/items?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderItems(response.data.data || []);
                 // Pagination can be in meta or pagination key
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadItems);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadItems(p, filters);
+                    });
                 }
             }
         },
         onError: function() {
-            $('#itemsTable tbody').html('<tr><td colspan="6" class="text-center text-danger py-4">Error loading items</td></tr>');
+            if (typeof $ !== 'undefined') {
+                $('#itemsTable tbody').html('<tr><td colspan="6" class="text-center text-danger py-4">Error loading items</td></tr>');
+            }
         }
     });
 }
 
+// Override applyFilters to use loadItems
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    
+    loadItems(1, currentFilters);
+    updateFilterBadge();
+}
+
+// Override clearFilters
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadItems(1, {});
+    updateFilterBadge();
+}
+
 function renderItems(items) {
+    if (typeof $ === 'undefined') {
+        console.error('jQuery is not loaded');
+        return;
+    }
     if (items.length === 0) {
         $('#itemsTable tbody').html('<tr><td colspan="6" class="text-center text-muted py-4">No items found</td></tr>');
         return;
@@ -269,6 +346,10 @@ function viewItem(id) {
 }
 
 function editItem(id) {
+    if (typeof $ === 'undefined') {
+        console.error('jQuery is not loaded');
+        return;
+    }
     apiCall({
         url: `/api/items/${id}`,
         method: 'GET',
@@ -349,7 +430,15 @@ function deleteItem(id) {
     });
 }
 </script>
-@include('partials.pagination')
+@endpush
+
+@push('styles')
+<style>
+    #paginationContainer {
+        position: relative;
+        z-index: 1;
+    }
+</style>
 @endpush
 @endsection
 

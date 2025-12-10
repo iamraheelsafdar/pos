@@ -14,6 +14,15 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showDateRange' => true,
+        'showSearch' => true,
+        'customFilters' => [
+            ['name' => 'category', 'label' => 'Category', 'type' => 'text', 'placeholder' => 'Enter category']
+        ]
+    ])
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -108,21 +117,57 @@ waitForDependencies(function() {
 
 let currentPage = 1;
 
-function loadExpenses(page = 1) {
+function loadExpenses(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/expenses?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/expenses?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderExpenses(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadExpenses);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadExpenses(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadExpenses(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadExpenses(1, {});
+    updateFilterBadge();
 }
 
 function renderExpenses(expenses) {

@@ -79,11 +79,6 @@
                     </div>
                 </form>
 
-                <div class="text-center mt-4">
-                    <p class="text-muted">
-                        Default: <strong>admin@pos.com</strong> / <strong>password123</strong>
-                    </p>
-                </div>
             </div>
         </div>
     </div>

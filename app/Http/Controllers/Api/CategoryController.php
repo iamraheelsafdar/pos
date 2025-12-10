@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Category\CategoryDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
@@ -33,7 +34,7 @@ class CategoryController extends Controller
     {
         $filters = $request->only(['shop_id', 'search', 'per_page']);
         $categories = $this->categoryService->getAll($filters);
-        
+
         return ResponseHelper::success(CategoryResource::collection($categories)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class CategoryController extends Controller
     {
         $dto = CategoryDTO::fromRequest($request->validated());
         $category = $this->categoryService->create($dto);
-        
+
         return ResponseHelper::created(new CategoryResource($category), 'Category created successfully');
     }
 
@@ -74,7 +75,7 @@ class CategoryController extends Controller
     {
         $dto = CategoryDTO::fromRequest($request->validated());
         $category = $this->categoryService->update($id, $dto);
-        
+
         return ResponseHelper::success(new CategoryResource($category), 'Category updated successfully');
     }
 

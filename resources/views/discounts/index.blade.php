@@ -14,6 +14,14 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showShopFilter' => true,
+        'showIsActiveFilter' => true,
+        'showDateRange' => true,
+        'showSearch' => true
+    ])
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -144,21 +152,57 @@ waitForDependencies(function() {
 
 let currentPage = 1;
 
-function loadDiscounts(page = 1) {
+function loadDiscounts(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/discounts?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/discounts?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderDiscounts(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadDiscounts);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadDiscounts(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadDiscounts(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadDiscounts(1, {});
+    updateFilterBadge();
 }
 
 function renderDiscounts(discounts) {

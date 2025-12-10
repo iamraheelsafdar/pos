@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Customer\CustomerDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreCustomerRequest;
 use App\Http\Requests\Customer\UpdateCustomerRequest;
 use App\Http\Resources\CustomerResource;
@@ -33,7 +34,7 @@ class CustomerController extends Controller
     {
         $filters = $request->only(['shop_id', 'search', 'per_page']);
         $customers = $this->customerService->getAll($filters);
-        
+
         return ResponseHelper::success(CustomerResource::collection($customers)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class CustomerController extends Controller
     {
         $dto = CustomerDTO::fromRequest($request->validated());
         $customer = $this->customerService->create($dto);
-        
+
         return ResponseHelper::created(new CustomerResource($customer), 'Customer created successfully');
     }
 
@@ -74,7 +75,7 @@ class CustomerController extends Controller
     {
         $dto = CustomerDTO::fromRequest($request->validated());
         $customer = $this->customerService->update($id, $dto);
-        
+
         return ResponseHelper::success(new CustomerResource($customer), 'Customer updated successfully');
     }
 

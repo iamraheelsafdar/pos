@@ -5,7 +5,7 @@
 @section('content')
 <div class="container-fluid">
     <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 page-header">
         <div>
             <h1 class="h3 mb-1 fw-bold">Dashboard</h1>
             <p class="text-muted mb-0">Welcome back, <strong>{{ auth()->user()->name }}</strong>!</p>
@@ -18,76 +18,70 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="row g-3 mb-4">
+    <div class="row g-4 mb-4">
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">Today's Orders</h6>
-                            <h2 class="mb-0 fw-bold" id="today-orders">0</h2>
-                            <small class="text-muted">
-                                <span id="today-orders-change" class="text-success">+0%</span> from yesterday
-                            </small>
-                        </div>
-                        <div class="bg-primary bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-cart-check text-primary fs-4"></i>
-                        </div>
+            <div class="stat-card primary h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="text-muted text-uppercase small mb-3" style="font-weight: 700; letter-spacing: 1px;">Today's Orders</h6>
+                        <h2 class="mb-2 fw-bold" id="today-orders" style="font-size: 2.5rem; color: #667eea;">0</h2>
+                        <small class="text-muted">
+                            <i class="bi bi-arrow-up text-success"></i>
+                            <span id="today-orders-change" class="text-success fw-bold">+0%</span> from yesterday
+                        </small>
+                    </div>
+                    <div style="width: 70px; height: 70px; background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-cart-check" style="font-size: 2rem; color: #667eea;"></i>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">Today's Revenue</h6>
-                            <h2 class="mb-0 fw-bold" id="today-revenue">$0.00</h2>
-                            <small class="text-muted">
-                                <span id="today-revenue-change" class="text-success">+0%</span> from yesterday
-                            </small>
-                        </div>
-                        <div class="bg-success bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-currency-dollar text-success fs-4"></i>
-                        </div>
+            <div class="stat-card success h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="text-muted text-uppercase small mb-3" style="font-weight: 700; letter-spacing: 1px;">Today's Revenue</h6>
+                        <h2 class="mb-2 fw-bold" id="today-revenue" style="font-size: 2.5rem; color: #11998e;">₹0.00</h2>
+                        <small class="text-muted">
+                            <i class="bi bi-arrow-up text-success"></i>
+                            <span id="today-revenue-change" class="text-success fw-bold">+0%</span> from yesterday
+                        </small>
+                    </div>
+                    <div style="width: 70px; height: 70px; background: linear-gradient(135deg, rgba(17, 153, 142, 0.1) 0%, rgba(56, 239, 125, 0.1) 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-currency-dollar" style="font-size: 2rem; color: #11998e;"></i>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">This Month</h6>
-                            <h2 class="mb-0 fw-bold" id="month-revenue">₹0.00</h2>
-                            <small class="text-muted">
-                                <span id="month-orders" class="text-muted">0 orders</span>
-                            </small>
-                        </div>
-                        <div class="bg-info bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-calendar-month text-info fs-4"></i>
-                        </div>
+            <div class="stat-card info h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="text-muted text-uppercase small mb-3" style="font-weight: 700; letter-spacing: 1px;">This Month</h6>
+                        <h2 class="mb-2 fw-bold" id="month-revenue" style="font-size: 2.5rem; color: #4facfe;">₹0.00</h2>
+                        <small class="text-muted">
+                            <span id="month-orders" class="text-muted fw-bold">0 orders</span>
+                        </small>
+                    </div>
+                    <div style="width: 70px; height: 70px; background: linear-gradient(135deg, rgba(79, 172, 254, 0.1) 0%, rgba(0, 242, 254, 0.1) 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-calendar-month" style="font-size: 2rem; color: #4facfe;"></i>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">Low Stock Items</h6>
-                            <h2 class="mb-0 fw-bold" id="low-stock">0</h2>
-                            <small class="text-muted">Items need restocking</small>
-                        </div>
-                        <div class="bg-warning bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-exclamation-triangle text-warning fs-4"></i>
-                        </div>
+            <div class="stat-card warning h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="text-muted text-uppercase small mb-3" style="font-weight: 700; letter-spacing: 1px;">Low Stock</h6>
+                        <h2 class="mb-2 fw-bold" id="low-stock" style="font-size: 2.5rem; color: #f5576c;">0</h2>
+                        <small class="text-muted">Items need restocking</small>
+                    </div>
+                    <div style="width: 70px; height: 70px; background: linear-gradient(135deg, rgba(245, 87, 108, 0.1) 0%, rgba(240, 147, 251, 0.1) 100%); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-exclamation-triangle" style="font-size: 2rem; color: #f5576c;"></i>
                     </div>
                 </div>
             </div>
@@ -158,16 +152,14 @@
     <div class="row g-3">
         <!-- Customers -->
         <div class="col-xl-4 col-md-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">Total Customers</h6>
-                            <h3 class="mb-0 fw-bold" id="total-customers">0</h3>
-                        </div>
-                        <div class="bg-purple bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-people text-purple fs-4"></i>
-                        </div>
+            <div class="stat-card primary h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase small mb-2" style="font-weight: 700; letter-spacing: 1px;">Total Customers</h6>
+                        <h3 class="mb-0 fw-bold" id="total-customers" style="font-size: 2rem; color: #667eea;">0</h3>
+                    </div>
+                    <div style="width: 60px; height: 60px; background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-people" style="font-size: 1.75rem; color: #667eea;"></i>
                     </div>
                 </div>
             </div>
@@ -175,16 +167,14 @@
 
         <!-- This Year -->
         <div class="col-xl-4 col-md-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">This Year</h6>
-                            <h3 class="mb-0 fw-bold" id="year-revenue">₹0.00</h3>
-                        </div>
-                        <div class="bg-primary bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-graph-up text-primary fs-4"></i>
-                        </div>
+            <div class="stat-card success h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase small mb-2" style="font-weight: 700; letter-spacing: 1px;">This Year</h6>
+                        <h3 class="mb-0 fw-bold" id="year-revenue" style="font-size: 2rem; color: #11998e;">₹0.00</h3>
+                    </div>
+                    <div style="width: 60px; height: 60px; background: linear-gradient(135deg, rgba(17, 153, 142, 0.1) 0%, rgba(56, 239, 125, 0.1) 100%); border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-graph-up" style="font-size: 1.75rem; color: #11998e;"></i>
                     </div>
                 </div>
             </div>
@@ -192,16 +182,14 @@
 
         <!-- Active Shifts -->
         <div class="col-xl-4 col-md-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted text-uppercase small mb-2">Active Shifts</h6>
-                            <h3 class="mb-0 fw-bold" id="active-shifts">0</h3>
-                        </div>
-                        <div class="bg-success bg-opacity-10 p-3 rounded">
-                            <i class="bi bi-clock text-success fs-4"></i>
-                        </div>
+            <div class="stat-card info h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase small mb-2" style="font-weight: 700; letter-spacing: 1px;">Active Shifts</h6>
+                        <h3 class="mb-0 fw-bold" id="active-shifts" style="font-size: 2rem; color: #4facfe;">0</h3>
+                    </div>
+                    <div style="width: 60px; height: 60px; background: linear-gradient(135deg, rgba(79, 172, 254, 0.1) 0%, rgba(0, 242, 254, 0.1) 100%); border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-clock" style="font-size: 1.75rem; color: #4facfe;"></i>
                     </div>
                 </div>
             </div>

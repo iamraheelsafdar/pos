@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\ItemIngredient\ItemIngredientDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\ItemIngredient\StoreItemIngredientRequest;
 use App\Http\Requests\ItemIngredient\UpdateItemIngredientRequest;
 use App\Http\Resources\ItemIngredientResource;
@@ -33,7 +34,7 @@ class ItemIngredientController extends Controller
     {
         $filters = $request->only(['item_id', 'inventory_item_id', 'per_page']);
         $ingredients = $this->ingredientService->getAll($filters);
-        
+
         return ResponseHelper::success(ItemIngredientResource::collection($ingredients)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class ItemIngredientController extends Controller
     {
         $dto = ItemIngredientDTO::fromRequest($request->validated());
         $ingredient = $this->ingredientService->create($dto);
-        
+
         return ResponseHelper::created(new ItemIngredientResource($ingredient), 'Item ingredient created successfully');
     }
 
@@ -74,7 +75,7 @@ class ItemIngredientController extends Controller
     {
         $dto = ItemIngredientDTO::fromRequest($request->validated());
         $ingredient = $this->ingredientService->update($id, $dto);
-        
+
         return ResponseHelper::success(new ItemIngredientResource($ingredient), 'Item ingredient updated successfully');
     }
 

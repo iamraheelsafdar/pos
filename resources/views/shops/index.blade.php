@@ -14,6 +14,15 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showStatusFilter' => true,
+        'showSearch' => true,
+        'statusOptions' => [
+            'active' => 'Active',
+            'inactive' => 'Inactive'
+        ]
+    ])
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -214,21 +223,53 @@ function renderOrganizerOptions() {
 
 let currentPage = 1;
 
-function loadShops(page = 1) {
+function loadShops(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/shops?page=${page}&per_page=15`,
+        url: `/api/shops?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderShops(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadShops);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadShops(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadShops(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadShops(1, {});
+    updateFilterBadge();
 }
 
 function renderShops(shops) {

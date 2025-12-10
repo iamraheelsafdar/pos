@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\InventoryPurchase\InventoryPurchaseDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\InventoryPurchase\StoreInventoryPurchaseRequest;
 use App\Http\Requests\InventoryPurchase\UpdateInventoryPurchaseRequest;
 use App\Http\Resources\InventoryPurchaseResource;
@@ -33,7 +34,7 @@ class InventoryPurchaseController extends Controller
     {
         $filters = $request->only(['shop_id', 'supplier_id', 'inventory_item_id', 'date_from', 'date_to', 'per_page']);
         $purchases = $this->purchaseService->getAll($filters);
-        
+
         return ResponseHelper::success(InventoryPurchaseResource::collection($purchases)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class InventoryPurchaseController extends Controller
     {
         $dto = InventoryPurchaseDTO::fromRequest($request->validated());
         $purchase = $this->purchaseService->create($dto);
-        
+
         return ResponseHelper::created(new InventoryPurchaseResource($purchase), 'Inventory purchase created successfully');
     }
 
@@ -74,7 +75,7 @@ class InventoryPurchaseController extends Controller
     {
         $dto = InventoryPurchaseDTO::fromRequest($request->validated());
         $purchase = $this->purchaseService->update($id, $dto);
-        
+
         return ResponseHelper::success(new InventoryPurchaseResource($purchase), 'Inventory purchase updated successfully');
     }
 

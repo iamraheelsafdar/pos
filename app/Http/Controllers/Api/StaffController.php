@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Staff\StaffDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\StoreStaffRequest;
 use App\Http\Requests\Staff\UpdateStaffRequest;
 use App\Http\Resources\StaffResource;
@@ -33,7 +34,7 @@ class StaffController extends Controller
     {
         $filters = $request->only(['shop_id', 'role', 'search', 'per_page']);
         $staff = $this->staffService->getAll($filters);
-        
+
         return ResponseHelper::success(StaffResource::collection($staff)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class StaffController extends Controller
     {
         $dto = StaffDTO::fromRequest($request->validated());
         $staff = $this->staffService->create($dto);
-        
+
         return ResponseHelper::created(new StaffResource($staff), 'Staff created successfully');
     }
 
@@ -74,7 +75,7 @@ class StaffController extends Controller
     {
         $dto = StaffDTO::fromRequest($request->validated());
         $staff = $this->staffService->update($id, $dto);
-        
+
         return ResponseHelper::success(new StaffResource($staff), 'Staff updated successfully');
     }
 

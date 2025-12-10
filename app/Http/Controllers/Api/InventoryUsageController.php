@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\InventoryUsage\InventoryUsageDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\InventoryUsage\StoreInventoryUsageRequest;
 use App\Http\Resources\InventoryUsageResource;
 use App\Interfaces\InventoryUsageServiceInterface;
@@ -32,7 +33,7 @@ class InventoryUsageController extends Controller
     {
         $filters = $request->only(['shop_id', 'inventory_item_id', 'used_for', 'date_from', 'date_to', 'per_page']);
         $usage = $this->usageService->getAll($filters);
-        
+
         return ResponseHelper::success(InventoryUsageResource::collection($usage)->response()->getData(true));
     }
 
@@ -58,7 +59,7 @@ class InventoryUsageController extends Controller
     {
         $dto = InventoryUsageDTO::fromRequest($request->validated());
         $usage = $this->usageService->create($dto);
-        
+
         return ResponseHelper::created(new InventoryUsageResource($usage), 'Inventory usage recorded successfully');
     }
 

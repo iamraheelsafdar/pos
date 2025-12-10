@@ -31,7 +31,7 @@
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm mb-3 sticky-top" style="top: 80px;">
+            <div class="card border-0 shadow-sm mb-3" id="orderDetailsCard">
                 <div class="card-header bg-white">
                     <h5 class="mb-0">Order Details</h5>
                 </div>
@@ -77,13 +77,23 @@
                         </select>
                     </div>
                     <div class="mb-3">
+                        <label for="discountCode" class="form-label">Discount Code</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="discountCode" placeholder="Enter discount code">
+                            <button class="btn btn-outline-secondary" type="button" id="applyDiscountBtn" onclick="applyDiscountCode()">
+                                <i class="bi bi-check-lg"></i> Apply
+                            </button>
+                        </div>
+                        <small class="text-muted" id="discountMessage"></small>
+                    </div>
+                    <div class="mb-3">
                         <label for="orderNotes" class="form-label">Notes</label>
                         <textarea class="form-control" id="orderNotes" rows="2" placeholder="Optional notes..."></textarea>
                     </div>
                 </div>
             </div>
             
-            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+            <div class="card border-0 shadow-sm" id="orderSummaryCard">
                 <div class="card-header bg-white">
                     <h5 class="mb-0">Order Summary</h5>
                 </div>
@@ -95,6 +105,10 @@
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
                         <strong id="subtotal">₹0.00</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2" id="discountRow" style="display: none;">
+                        <span>Discount:</span>
+                        <strong class="text-success" id="discount">-₹0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Tax:</span>
@@ -143,11 +157,69 @@
 
 @push('styles')
 <style>
+    .item-card {
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .item-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2) !important;
+        border-color: #667eea;
+    }
+    
+    #orderDetailsCard, #orderSummaryCard {
+        position: sticky;
+        top: calc(var(--header-height) + 20px);
+        max-height: calc(100vh - var(--header-height) - 40px);
+        overflow-y: auto;
+    }
+    
+    #orderSummaryCard {
+        margin-top: 1rem;
+    }
+    
+    #orderDetailsCard .card-body, #orderSummaryCard .card-body {
+        max-height: calc(100vh - var(--header-height) - 200px);
+        overflow-y: auto;
+    }
+    
+    #orderDetailsCard::-webkit-scrollbar,
+    #orderSummaryCard::-webkit-scrollbar,
+    #orderDetailsCard .card-body::-webkit-scrollbar,
+    #orderSummaryCard .card-body::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    #orderDetailsCard::-webkit-scrollbar-track,
+    #orderSummaryCard::-webkit-scrollbar-track,
+    #orderDetailsCard .card-body::-webkit-scrollbar-track,
+    #orderSummaryCard .card-body::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 3px;
+    }
+    
+    #orderDetailsCard::-webkit-scrollbar-thumb,
+    #orderSummaryCard::-webkit-scrollbar-thumb,
+    #orderDetailsCard .card-body::-webkit-scrollbar-thumb,
+    #orderSummaryCard .card-body::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+    }
+    
     .order-item-card {
-        transition: all 0.2s;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        transition: all 0.2s ease;
     }
     .order-item-card:hover {
-        background-color: #f8f9fa;
+        background-color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
     .quantity-controls .btn {
         border-radius: 0;
@@ -171,6 +243,7 @@ let customers = [];
 let tables = [];
 let shops = [];
 let selectedShopId = null;
+let selectedDiscount = null;
 
 waitForDependencies(function() {
     // Get user from API to ensure role relationship is loaded
@@ -267,6 +340,14 @@ waitForDependencies(function() {
     // Update summary when payment method changes
     $('#paymentMethod').on('change', function() {
         updateOrderSummary();
+    });
+    
+    // Allow Enter key to apply discount code
+    $('#discountCode').on('keypress', function(e) {
+        if (e.which === 13) {
+            e.preventDefault();
+            applyDiscountCode();
+        }
     });
     
     // Show customer name/phone fields when "Call Order" is selected
@@ -509,23 +590,27 @@ function renderItems(itemsToRender) {
         
         html += `
             <div class="col-md-6 col-lg-4">
-                <div class="card border h-100">
-                    <div class="card-body">
+                <div class="card border-0 shadow-sm h-100 item-card" style="transition: all 0.3s ease; cursor: pointer;" onclick="addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
+                    <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="card-title mb-0">${item.name}</h6>
-                            <span class="badge bg-info text-dark small">${shopName}</span>
+                            <h6 class="card-title mb-0 fw-bold" style="font-size: 1rem; color: #1e293b;">${item.name}</h6>
+                            <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-size: 0.65rem; padding: 0.25rem 0.5rem;">${shopName}</span>
                         </div>
-                        <p class="text-muted small mb-2">${item.description || ''}</p>
-                        <p class="fw-bold text-primary mb-3">${displayPrice}</p>
-                        <button class="btn btn-sm btn-primary w-100" onclick="addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
-                            <i class="bi bi-plus"></i> Add
-                        </button>
+                        ${item.description ? `<p class="text-muted small mb-2" style="font-size: 0.8rem; line-height: 1.4;">${item.description.substring(0, 60)}${item.description.length > 60 ? '...' : ''}</p>` : ''}
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <span class="fw-bold" style="font-size: 1.1rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${displayPrice}</span>
+                            <button class="btn btn-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; border-radius: 8px; padding: 0.4rem 1rem; font-weight: 600;" onclick="event.stopPropagation(); addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
+                                <i class="bi bi-plus-circle me-1"></i> Add
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         `;
     });
-    $('#itemsList').html(html);
+    if (typeof $ !== 'undefined') {
+        $('#itemsList').html(html);
+    }
 }
 
 function filterItems(search) {
@@ -643,10 +728,118 @@ function loadShopSettings() {
     });
 }
 
+function applyDiscountCode() {
+    const code = $('#discountCode').val().trim().toUpperCase();
+    if (!code) {
+        Toast.warning('Please enter a discount code');
+        return;
+    }
+    
+    const shopId = selectedShopId || getShopId();
+    if (!shopId) {
+        Toast.error('Please select a shop first');
+        return;
+    }
+    
+    apiCall({
+        url: `/api/discounts?search=${code}&shop_id=${shopId}&is_active=1`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data && response.data.data) {
+                const discounts = Array.isArray(response.data.data) ? response.data.data : [];
+                const discount = discounts.find(d => d.code.toUpperCase() === code);
+                
+                if (discount) {
+                    // Validate discount
+                    const now = new Date();
+                    const startDate = discount.start_date ? new Date(discount.start_date) : null;
+                    const endDate = discount.end_date ? new Date(discount.end_date) : null;
+                    
+                    if (discount.is_active === false) {
+                        Toast.error('This discount code is not active');
+                        selectedDiscount = null;
+                        $('#discountMessage').text('').removeClass('text-success text-danger');
+                        updateOrderSummary();
+                        return;
+                    }
+                    
+                    if (startDate && now < startDate) {
+                        Toast.error('This discount code is not yet valid');
+                        selectedDiscount = null;
+                        $('#discountMessage').text('').removeClass('text-success text-danger');
+                        updateOrderSummary();
+                        return;
+                    }
+                    
+                    if (endDate && now > endDate) {
+                        Toast.error('This discount code has expired');
+                        selectedDiscount = null;
+                        $('#discountMessage').text('').removeClass('text-success text-danger');
+                        updateOrderSummary();
+                        return;
+                    }
+                    
+                    if (discount.usage_limit && discount.used_count >= discount.usage_limit) {
+                        Toast.error('This discount code has reached its usage limit');
+                        selectedDiscount = null;
+                        $('#discountMessage').text('').removeClass('text-success text-danger');
+                        updateOrderSummary();
+                        return;
+                    }
+                    
+                    // Discount is valid
+                    selectedDiscount = discount;
+                    $('#discountMessage').text(`Discount applied: ${discount.name}`).removeClass('text-danger').addClass('text-success');
+                    Toast.success('Discount code applied successfully');
+                    updateOrderSummary();
+                } else {
+                    Toast.error('Invalid discount code');
+                    selectedDiscount = null;
+                    $('#discountMessage').text('Invalid discount code').removeClass('text-success').addClass('text-danger');
+                    updateOrderSummary();
+                }
+            } else {
+                Toast.error('Discount code not found');
+                selectedDiscount = null;
+                $('#discountMessage').text('Discount code not found').removeClass('text-success').addClass('text-danger');
+                updateOrderSummary();
+            }
+        },
+        onError: function(error) {
+            Toast.error(error.message || 'Failed to validate discount code');
+            selectedDiscount = null;
+            $('#discountMessage').text('').removeClass('text-success text-danger');
+            updateOrderSummary();
+        }
+    });
+}
+
 function updateOrderSummary() {
     let subtotal = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     
-    // Calculate tax based on payment method and shop settings
+    // Calculate discount
+    let discountAmount = 0;
+    if (selectedDiscount && subtotal > 0) {
+        // Check minimum purchase requirement
+        if (selectedDiscount.min_purchase && subtotal < selectedDiscount.min_purchase) {
+            Toast.warning(`Minimum purchase of ${formatCurrency(selectedDiscount.min_purchase)} required for this discount`);
+            selectedDiscount = null;
+            $('#discountCode').val('');
+            $('#discountMessage').text('').removeClass('text-success text-danger');
+        } else {
+            if (selectedDiscount.type === 'percentage') {
+                discountAmount = (subtotal * selectedDiscount.value) / 100;
+                if (selectedDiscount.max_discount) {
+                    discountAmount = Math.min(discountAmount, selectedDiscount.max_discount);
+                }
+            } else {
+                discountAmount = Math.min(selectedDiscount.value, subtotal);
+            }
+        }
+    }
+    
+    // Calculate tax based on payment method and shop settings (on subtotal after discount)
+    const taxableAmount = subtotal - discountAmount;
     let tax = 0;
     let taxRate = 0;
     
@@ -663,12 +856,18 @@ function updateOrderSummary() {
                 taxRate = parseFloat(shopSettings.tax_rate_wallet || 0);
                 break;
         }
-        tax = subtotal * (taxRate / 100);
+        tax = taxableAmount * (taxRate / 100);
     }
     
-    let total = subtotal + tax;
+    let total = taxableAmount + tax;
     
     $('#subtotal').text(formatCurrency(subtotal));
+    if (discountAmount > 0) {
+        $('#discountRow').show();
+        $('#discount').text(`-${formatCurrency(discountAmount)}`);
+    } else {
+        $('#discountRow').hide();
+    }
     $('#tax').text(formatCurrency(tax) + (taxRate > 0 ? ` (${taxRate}%)` : ''));
     $('#total').text(formatCurrency(total));
     
@@ -796,6 +995,7 @@ function createOrder() {
         customer_name: customerName,
         customer_phone: customerPhone,
         table_id: tableId,
+        discount_id: selectedDiscount ? selectedDiscount.id : null,
         payment_method: paymentMethod,
         notes: notes,
         items: orderItems.map(item => {

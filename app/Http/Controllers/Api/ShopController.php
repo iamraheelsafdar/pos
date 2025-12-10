@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Shop\ShopDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Shop\StoreShopRequest;
 use App\Http\Requests\Shop\UpdateShopRequest;
 use App\Http\Resources\ShopResource;
@@ -33,7 +34,7 @@ class ShopController extends Controller
     {
         $filters = $request->only(['status', 'search', 'per_page']);
         $shops = $this->shopService->getAll($filters);
-        
+
         return ResponseHelper::success(ShopResource::collection($shops)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class ShopController extends Controller
     {
         $dto = ShopDTO::fromRequest($request->validated());
         $shop = $this->shopService->create($dto);
-        
+
         return ResponseHelper::created(new ShopResource($shop), 'Shop created successfully');
     }
 
@@ -73,16 +74,16 @@ class ShopController extends Controller
     public function update(UpdateShopRequest $request, string $id): JsonResponse
     {
         $validated = $request->validated();
-        
+
         // If organizer_id is not provided, get it from existing shop
         if (!isset($validated['organizer_id'])) {
             $existingShop = $this->shopService->getById($id);
             $validated['organizer_id'] = $existingShop->organizer_id;
         }
-        
+
         $dto = ShopDTO::fromRequest($validated);
         $shop = $this->shopService->update($id, $dto);
-        
+
         return ResponseHelper::success(new ShopResource($shop), 'Shop updated successfully');
     }
 

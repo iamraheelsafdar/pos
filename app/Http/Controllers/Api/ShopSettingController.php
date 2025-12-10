@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-class ShopSettingController extends Controller
+class ShopSettingController extends \App\Http\Controllers\Controller
 {
     /**
      * Get shop settings

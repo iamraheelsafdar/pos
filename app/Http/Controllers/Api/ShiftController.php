@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Shift\ShiftDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Shift\StoreShiftRequest;
 use App\Http\Resources\ShiftResource;
 use App\Interfaces\ShiftServiceInterface;
@@ -32,7 +33,7 @@ class ShiftController extends Controller
     {
         $filters = $request->only(['shop_id', 'cashier_id', 'status', 'date', 'per_page']);
         $shifts = $this->shiftService->getAll($filters);
-        
+
         return ResponseHelper::success(ShiftResource::collection($shifts)->response()->getData(true));
     }
 
@@ -58,7 +59,7 @@ class ShiftController extends Controller
     {
         $dto = ShiftDTO::fromRequest($request->validated());
         $shift = $this->shiftService->create($dto);
-        
+
         return ResponseHelper::created(new ShiftResource($shift), 'Shift created successfully');
     }
 
@@ -87,7 +88,7 @@ class ShiftController extends Controller
 
         $dto = ShiftDTO::fromRequest($request->all());
         $shift = $this->shiftService->update($id, $dto);
-        
+
         return ResponseHelper::success(new ShiftResource($shift), 'Shift updated successfully');
     }
 
@@ -106,7 +107,7 @@ class ShiftController extends Controller
             ]);
 
             $shift = $this->shiftService->close($id, $request->actual_cash);
-            
+
             return ResponseHelper::success(new ShiftResource($shift), 'Shift closed successfully');
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 400);

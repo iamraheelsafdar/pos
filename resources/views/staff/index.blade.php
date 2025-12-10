@@ -14,6 +14,19 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showSearch' => true,
+        'customFilters' => [
+            ['name' => 'role', 'label' => 'Role', 'type' => 'select', 'options' => [
+                'waiter' => 'Waiter',
+                'chef' => 'Chef',
+                'manager' => 'Manager',
+                'other' => 'Other'
+            ]]
+        ]
+    ])
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -112,21 +125,57 @@ waitForDependencies(function() {
 
 let currentPage = 1;
 
-function loadStaff(page = 1) {
+function loadStaff(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/staff?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/staff?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderStaff(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadStaff);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadStaff(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadStaff(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadStaff(1, {});
+    updateFilterBadge();
 }
 
 function renderStaff(staff) {

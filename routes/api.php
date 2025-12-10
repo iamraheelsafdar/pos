@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Api\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,81 +30,81 @@ Route::middleware(['jwt.auth'])->group(function () {
     });
 
     // Dashboard
-    Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index']);
+    Route::get('/dashboard', [\App\Http\Controllers\Api\DashboardController::class, 'index']);
 
     // Shops
-    Route::apiResource('shops', \App\Http\Controllers\ShopController::class);
+    Route::apiResource('shops', \App\Http\Controllers\Api\ShopController::class);
 
     // Categories
-    Route::apiResource('categories', \App\Http\Controllers\CategoryController::class);
+    Route::apiResource('categories', \App\Http\Controllers\Api\CategoryController::class);
 
     // Items
-    Route::apiResource('items', \App\Http\Controllers\ItemController::class);
+    Route::apiResource('items', \App\Http\Controllers\Api\ItemController::class);
     
     // Item Variants
-    Route::get('/items/{itemId}/variants', [\App\Http\Controllers\ItemVariantController::class, 'index']);
-    Route::apiResource('item-variants', \App\Http\Controllers\ItemVariantController::class);
+    Route::get('/items/{itemId}/variants', [\App\Http\Controllers\Api\ItemVariantController::class, 'index']);
+    Route::apiResource('item-variants', \App\Http\Controllers\Api\ItemVariantController::class);
 
     // Customers
-    Route::apiResource('customers', \App\Http\Controllers\CustomerController::class);
+    Route::apiResource('customers', \App\Http\Controllers\Api\CustomerController::class);
 
     // Orders
-    Route::apiResource('orders', \App\Http\Controllers\OrderController::class);
-    Route::post('/orders/{id}/checkout', [\App\Http\Controllers\OrderController::class, 'checkout']);
-    Route::patch('/orders/{id}/status', [\App\Http\Controllers\OrderController::class, 'updateStatus']);
+    Route::apiResource('orders', \App\Http\Controllers\Api\OrderController::class);
+    Route::post('/orders/{id}/checkout', [\App\Http\Controllers\Api\OrderController::class, 'checkout']);
+    Route::patch('/orders/{id}/status', [\App\Http\Controllers\Api\OrderController::class, 'updateStatus']);
 
     // Suppliers
-    Route::apiResource('suppliers', \App\Http\Controllers\SupplierController::class);
+    Route::apiResource('suppliers', \App\Http\Controllers\Api\SupplierController::class);
 
     // Discounts
-    Route::apiResource('discounts', \App\Http\Controllers\DiscountController::class);
+    Route::apiResource('discounts', \App\Http\Controllers\Api\DiscountController::class);
 
     // Tables
-    Route::apiResource('tables', \App\Http\Controllers\TableController::class);
+    Route::apiResource('tables', \App\Http\Controllers\Api\TableController::class);
 
     // Shifts
-    Route::apiResource('shifts', \App\Http\Controllers\ShiftController::class);
-    Route::post('/shifts/{id}/close', [\App\Http\Controllers\ShiftController::class, 'close']);
+    Route::apiResource('shifts', \App\Http\Controllers\Api\ShiftController::class);
+    Route::post('/shifts/{id}/close', [\App\Http\Controllers\Api\ShiftController::class, 'close']);
 
     // Inventory
-    Route::apiResource('inventory', \App\Http\Controllers\InventoryController::class);
-    Route::post('/inventory/{id}/adjust-stock', [\App\Http\Controllers\InventoryController::class, 'adjustStock']);
+    Route::apiResource('inventory', \App\Http\Controllers\Api\InventoryController::class);
+    Route::post('/inventory/{id}/adjust-stock', [\App\Http\Controllers\Api\InventoryController::class, 'adjustStock']);
 
     // Staff
-    Route::apiResource('staff', \App\Http\Controllers\StaffController::class);
+    Route::apiResource('staff', \App\Http\Controllers\Api\StaffController::class);
 
     // Expenses
-    Route::apiResource('expenses', \App\Http\Controllers\ExpenseController::class);
+    Route::apiResource('expenses', \App\Http\Controllers\Api\ExpenseController::class);
 
     // Salaries
-    Route::apiResource('salaries', \App\Http\Controllers\SalaryController::class);
+    Route::apiResource('salaries', \App\Http\Controllers\Api\SalaryController::class);
 
     // Inventory Purchases
-    Route::apiResource('inventory-purchases', \App\Http\Controllers\InventoryPurchaseController::class);
+    Route::apiResource('inventory-purchases', \App\Http\Controllers\Api\InventoryPurchaseController::class);
 
     // Inventory Usage
-    Route::apiResource('inventory-usage', \App\Http\Controllers\InventoryUsageController::class);
+    Route::apiResource('inventory-usage', \App\Http\Controllers\Api\InventoryUsageController::class);
 
     // Item Ingredients
-    Route::apiResource('item-ingredients', \App\Http\Controllers\ItemIngredientController::class);
+    Route::apiResource('item-ingredients', \App\Http\Controllers\Api\ItemIngredientController::class);
 
     // Payments
-    Route::apiResource('payments', \App\Http\Controllers\PaymentController::class);
+    Route::apiResource('payments', \App\Http\Controllers\Api\PaymentController::class);
 
     // Receipts
-    Route::apiResource('receipts', \App\Http\Controllers\ReceiptController::class);
-    Route::post('/receipts/{id}/mark-printed', [\App\Http\Controllers\ReceiptController::class, 'markAsPrinted']);
+    Route::apiResource('receipts', \App\Http\Controllers\Api\ReceiptController::class);
+    Route::post('/receipts/{id}/mark-printed', [\App\Http\Controllers\Api\ReceiptController::class, 'markAsPrinted']);
 
     // Activity Logs
-    Route::get('/activity-logs', [\App\Http\Controllers\ActivityLogController::class, 'index']);
-    Route::get('/activity-logs/{id}', [\App\Http\Controllers\ActivityLogController::class, 'show']);
+    Route::get('/activity-logs', [\App\Http\Controllers\Api\ActivityLogController::class, 'index']);
+    Route::get('/activity-logs/{id}', [\App\Http\Controllers\Api\ActivityLogController::class, 'show']);
 
     // Shop Settings
     Route::get('/shop-settings', [\App\Http\Controllers\Api\ShopSettingController::class, 'index']);
     Route::post('/shop-settings', [\App\Http\Controllers\Api\ShopSettingController::class, 'store']);
 
     // Users (Admin only)
-    Route::apiResource('users', \App\Http\Controllers\UserController::class);
+    Route::apiResource('users', \App\Http\Controllers\Api\UserController::class);
     
     // Roles
     Route::get('/roles', function () {

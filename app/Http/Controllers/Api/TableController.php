@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Table\TableDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Table\StoreTableRequest;
 use App\Http\Resources\TableResource;
 use App\Interfaces\TableServiceInterface;
@@ -32,7 +33,7 @@ class TableController extends Controller
     {
         $filters = $request->only(['shop_id', 'status', 'search', 'per_page']);
         $tables = $this->tableService->getAll($filters);
-        
+
         return ResponseHelper::success(TableResource::collection($tables)->response()->getData(true));
     }
 
@@ -58,7 +59,7 @@ class TableController extends Controller
     {
         $dto = TableDTO::fromRequest($request->validated());
         $table = $this->tableService->create($dto);
-        
+
         return ResponseHelper::created(new TableResource($table), 'Table created successfully');
     }
 
@@ -81,7 +82,7 @@ class TableController extends Controller
 
         $dto = TableDTO::fromRequest($request->all());
         $table = $this->tableService->update($id, $dto);
-        
+
         return ResponseHelper::success(new TableResource($table), 'Table updated successfully');
     }
 

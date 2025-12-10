@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Inventory\InventoryItemDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\StoreInventoryItemRequest;
 use App\Http\Resources\InventoryItemResource;
 use App\Interfaces\InventoryServiceInterface;
@@ -32,7 +33,7 @@ class InventoryController extends Controller
     {
         $filters = $request->only(['shop_id', 'low_stock', 'search', 'per_page']);
         $items = $this->inventoryService->getAll($filters);
-        
+
         return ResponseHelper::success(InventoryItemResource::collection($items)->response()->getData(true));
     }
 
@@ -58,7 +59,7 @@ class InventoryController extends Controller
     {
         $dto = InventoryItemDTO::fromRequest($request->validated());
         $item = $this->inventoryService->create($dto);
-        
+
         return ResponseHelper::created(new InventoryItemResource($item), 'Inventory item created successfully');
     }
 
@@ -81,7 +82,7 @@ class InventoryController extends Controller
 
         $dto = InventoryItemDTO::fromRequest($request->all());
         $item = $this->inventoryService->update($id, $dto);
-        
+
         return ResponseHelper::success(new InventoryItemResource($item), 'Inventory item updated successfully');
     }
 
@@ -121,7 +122,7 @@ class InventoryController extends Controller
                 $request->reason,
                 $request->notes
             );
-            
+
             return ResponseHelper::success(new InventoryItemResource($item), 'Stock adjusted successfully');
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 400);

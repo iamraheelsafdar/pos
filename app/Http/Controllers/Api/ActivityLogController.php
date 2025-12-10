@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Resources\ActivityLogResource;
 use App\Interfaces\ActivityLogServiceInterface;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class ActivityLogController extends Controller
     {
         $filters = $request->only(['user_id', 'shop_id', 'action', 'date_from', 'date_to', 'per_page']);
         $logs = $this->logService->getAll($filters);
-        
+
         return ResponseHelper::success(ActivityLogResource::collection($logs)->response()->getData(true));
     }
 

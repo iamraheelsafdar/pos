@@ -14,6 +14,18 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showStatusFilter' => true,
+        'showSearch' => true,
+        'statusOptions' => [
+            'available' => 'Available',
+            'occupied' => 'Occupied',
+            'reserved' => 'Reserved',
+            'maintenance' => 'Maintenance'
+        ]
+    ])
+
     <div class="row g-3" id="tablesList">
         <div class="col-12 text-center text-muted py-4">
             <div class="spinner-border spinner-border-sm me-2" role="status"></div>
@@ -90,21 +102,57 @@ waitForDependencies(function() {
 
 let currentPage = 1;
 
-function loadTables(page = 1) {
+function loadTables(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/tables?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/tables?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderTables(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadTables);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadTables(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadTables(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadTables(1, {});
+    updateFilterBadge();
 }
 
 function renderTables(tables) {

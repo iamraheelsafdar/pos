@@ -14,6 +14,18 @@
         </button>
     </div>
 
+    @include('partials.advanced-filters', [
+        'showShopFilter' => true,
+        'showStatusFilter' => true,
+        'statusOptions' => [
+            'pending' => 'Pending',
+            'paid' => 'Paid'
+        ],
+        'customFilters' => [
+            ['name' => 'month', 'label' => 'Month', 'type' => 'date']
+        ]
+    ])
+
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
@@ -160,21 +172,57 @@ function renderStaffOptions() {
     $('#salaryStaff').html(options);
 }
 
-function loadSalaries(page = 1) {
+function loadSalaries(page = 1, filters = {}) {
     currentPage = page;
     
+    let queryParams = `page=${page}&per_page=15`;
+    const shopFilter = getShopFilter();
+    if (shopFilter) {
+        queryParams += shopFilter;
+    }
+    
+    if (filters && Object.keys(filters).length > 0) {
+        Object.keys(filters).forEach(key => {
+            if (filters[key]) {
+                queryParams += `&${key}=${encodeURIComponent(filters[key])}`;
+            }
+        });
+    }
+    
     apiCall({
-        url: `/api/salaries?page=${page}&per_page=15${getShopFilter()}`,
+        url: `/api/salaries?${queryParams}`,
         method: 'GET',
         onSuccess: function(response) {
             if (response.success && response.data) {
                 renderSalaries(response.data.data || []);
                 if (response.data.meta || response.data.pagination) {
-                    renderPagination(response.data.meta || response.data.pagination, loadSalaries);
+                    renderPagination(response.data.meta || response.data.pagination, function(p) {
+                        loadSalaries(p, filters);
+                    });
                 }
             }
         }
     });
+}
+
+function applyFilters(event) {
+    if (event) event.preventDefault();
+    const formData = new FormData(document.getElementById('filterForm'));
+    currentFilters = {};
+    for (let [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            currentFilters[key] = value.trim();
+        }
+    }
+    loadSalaries(1, currentFilters);
+    updateFilterBadge();
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    currentFilters = {};
+    loadSalaries(1, {});
+    updateFilterBadge();
 }
 
 function renderSalaries(salaries) {

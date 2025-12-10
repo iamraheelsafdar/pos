@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\ItemVariant\ItemVariantDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\ItemVariant\StoreItemVariantRequest;
 use App\Http\Requests\ItemVariant\UpdateItemVariantRequest;
 use App\Http\Resources\ItemVariantResource;
@@ -46,7 +47,7 @@ class ItemVariantController extends Controller
     public function store(StoreItemVariantRequest $request): JsonResponse
     {
         $dto = ItemVariantDTO::fromRequest($request->validated());
-        
+
         $variant = ItemVariant::create([
             'id' => (string) Str::uuid(),
             'item_id' => $dto->itemId,
@@ -54,7 +55,7 @@ class ItemVariantController extends Controller
             'price' => $dto->price,
             'cost' => $dto->cost,
         ]);
-        
+
         return ResponseHelper::created(new ItemVariantResource($variant), 'Variant created successfully');
     }
 
@@ -68,9 +69,9 @@ class ItemVariantController extends Controller
     public function update(UpdateItemVariantRequest $request, string $id): JsonResponse
     {
         $variant = ItemVariant::findOrFail($id);
-        
+
         $variant->update($request->only(['name', 'price', 'cost']));
-        
+
         return ResponseHelper::success(new ItemVariantResource($variant->fresh()), 'Variant updated successfully');
     }
 
@@ -84,7 +85,7 @@ class ItemVariantController extends Controller
     {
         $variant = ItemVariant::findOrFail($id);
         $variant->delete();
-        
+
         return ResponseHelper::success(null, 'Variant deleted successfully');
     }
 }

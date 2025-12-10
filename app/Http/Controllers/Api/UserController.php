@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\User\UserDTO;
 use App\Http\Requests\User\StoreUserRequest;
@@ -11,7 +11,7 @@ use App\Interfaces\UserServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class UserController extends Controller
+class UserController extends \App\Http\Controllers\Controller
 {
     protected UserServiceInterface $userService;
 

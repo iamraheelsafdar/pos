@@ -46,7 +46,7 @@ class SupplierService implements SupplierServiceInterface
             });
         }
 
-        return $query->paginate($filters['per_page'] ?? 15);
+        return $query->orderBy('created_at', 'desc')->paginate($filters['per_page'] ?? 15);
     }
 
     /**

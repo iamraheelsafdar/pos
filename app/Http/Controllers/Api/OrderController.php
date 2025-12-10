@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Order\OrderDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Order\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Interfaces\OrderServiceInterface;
@@ -31,15 +32,15 @@ class OrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->only(['shop_id', 'status', 'shift_id', 'date_from', 'date_to', 'per_page']);
-        
+
         // Don't pass shop_id from request if user is not admin - service will handle it
         $user = auth()->user();
         if ($user && $user->role && $user->role->name !== 'admin') {
             unset($filters['shop_id']);
         }
-        
+
         $orders = $this->orderService->getAll($filters);
-        
+
         return ResponseHelper::success(OrderResource::collection($orders)->response()->getData(true));
     }
 
@@ -66,7 +67,7 @@ class OrderController extends Controller
         try {
             $dto = OrderDTO::fromRequest($request->validated());
             $order = $this->orderService->create($dto);
-            
+
             return ResponseHelper::created(new OrderResource($order), 'Order created successfully');
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 400);
@@ -98,7 +99,7 @@ class OrderController extends Controller
 
             $dto = OrderDTO::fromRequest($request->all());
             $order = $this->orderService->update($id, $dto);
-            
+
             return ResponseHelper::success(new OrderResource($order), 'Order updated successfully');
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 400);
@@ -136,7 +137,7 @@ class OrderController extends Controller
             ]);
 
             $order = $this->orderService->checkout($id, $request->payment_method);
-            
+
             return ResponseHelper::success(new OrderResource($order), 'Order checked out successfully');
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 400);
@@ -158,7 +159,7 @@ class OrderController extends Controller
             ]);
 
             $order = $this->orderService->updateStatus($id, $request->status);
-            
+
             return ResponseHelper::success(new OrderResource($order), 'Order status updated successfully');
         } catch (\Exception $e) {
             return ResponseHelper::error($e->getMessage(), 400);

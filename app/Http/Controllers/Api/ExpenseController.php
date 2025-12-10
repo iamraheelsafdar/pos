@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\DTOs\Expense\ExpenseDTO;
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Expense\StoreExpenseRequest;
 use App\Http\Requests\Expense\UpdateExpenseRequest;
 use App\Http\Resources\ExpenseResource;
@@ -33,7 +34,7 @@ class ExpenseController extends Controller
     {
         $filters = $request->only(['shop_id', 'category', 'date_from', 'date_to', 'per_page']);
         $expenses = $this->expenseService->getAll($filters);
-        
+
         return ResponseHelper::success(ExpenseResource::collection($expenses)->response()->getData(true));
     }
 
@@ -59,7 +60,7 @@ class ExpenseController extends Controller
     {
         $dto = ExpenseDTO::fromRequest($request->validated());
         $expense = $this->expenseService->create($dto);
-        
+
         return ResponseHelper::created(new ExpenseResource($expense), 'Expense created successfully');
     }
 
@@ -74,7 +75,7 @@ class ExpenseController extends Controller
     {
         $dto = ExpenseDTO::fromRequest($request->validated());
         $expense = $this->expenseService->update($id, $dto);
-        
+
         return ResponseHelper::success(new ExpenseResource($expense), 'Expense updated successfully');
     }
 

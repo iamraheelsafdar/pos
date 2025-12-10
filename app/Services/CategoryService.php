@@ -38,7 +38,7 @@ class CategoryService implements CategoryServiceInterface
             $query->where('name', 'like', '%' . $filters['search'] . '%');
         }
 
-        return $query->paginate($filters['per_page'] ?? 15);
+        return $query->orderBy('created_at', 'desc')->paginate($filters['per_page'] ?? 15);
     }
 
     /**

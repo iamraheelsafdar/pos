@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Customer;
 use App\Models\Item;
@@ -22,7 +23,7 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         $shopId = $request->get('shop_id') ?? $user?->shop_id;
-        
+
         $today = now()->startOfDay();
         $thisMonth = now()->startOfMonth();
         $thisYear = now()->startOfYear();
