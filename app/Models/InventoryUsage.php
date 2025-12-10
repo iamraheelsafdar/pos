@@ -10,6 +10,8 @@ class InventoryUsage extends Model
 {
     use HasFactory;
 
+    protected $table = 'inventory_usage';
+    
     protected $keyType = 'string';
     public $incrementing = false;
 

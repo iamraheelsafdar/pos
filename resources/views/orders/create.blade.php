@@ -14,23 +14,23 @@
         </a>
     </div>
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white">
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm mb-4" style="max-height: calc(100vh - var(--header-height) - 40px); overflow-y: auto;">
+                <div class="card-header bg-white sticky-top" style="z-index: 5; background: white !important;">
                     <h5 class="mb-0">Select Items</h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
                         <input type="text" class="form-control" id="searchItems" placeholder="Search items...">
                     </div>
-                    <div id="itemsList" class="row g-3">
+                    <div id="itemsList" class="row g-3 g-md-4">
                         <div class="col-12 text-center text-muted py-4">Loading items...</div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-4">
+        <div class="col-12 col-lg-4">
             <div class="card border-0 shadow-sm mb-3" id="orderDetailsCard">
                 <div class="card-header bg-white">
                     <h5 class="mb-0">Order Details</h5>
@@ -77,14 +77,22 @@
                         </select>
                     </div>
                     <div class="mb-3">
+                        <label for="flatDiscountSelect" class="form-label">Flat Discount</label>
+                        <select class="form-select" id="flatDiscountSelect" onchange="applySelectedFlatDiscount()">
+                            <option value="">No Flat Discount</option>
+                        </select>
+                        <small class="text-muted">Select a flat discount to apply automatically</small>
+                    </div>
+                    <div class="mb-3">
                         <label for="discountCode" class="form-label">Discount Code</label>
                         <div class="input-group">
-                            <input type="text" class="form-control" id="discountCode" placeholder="Enter discount code">
-                            <button class="btn btn-outline-secondary" type="button" id="applyDiscountBtn" onclick="applyDiscountCode()">
+                            <input type="text" class="form-control" id="discountCode" placeholder="Enter discount code" disabled>
+                            <button class="btn btn-outline-secondary" type="button" id="applyDiscountBtn" onclick="applyDiscountCode()" disabled>
                                 <i class="bi bi-check-lg"></i> Apply
                             </button>
                         </div>
                         <small class="text-muted" id="discountMessage"></small>
+                        <small class="text-muted d-block" id="autoFlatDiscountMessage" style="display: none;"></small>
                     </div>
                     <div class="mb-3">
                         <label for="orderNotes" class="form-label">Notes</label>
@@ -104,19 +112,19 @@
                     <hr>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
-                        <strong id="subtotal">₹0.00</strong>
+                        <strong id="subtotal">0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2" id="discountRow" style="display: none;">
                         <span>Discount:</span>
-                        <strong class="text-success" id="discount">-₹0.00</strong>
+                        <strong class="text-success" id="discount">-0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Tax:</span>
-                        <strong id="tax">₹0.00</strong>
+                        <strong id="tax">0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-3">
                         <span>Total:</span>
-                        <strong class="fs-5" id="total">₹0.00</strong>
+                        <strong class="fs-5" id="total">0.00</strong>
                     </div>
                     <button class="btn btn-primary w-100" id="checkoutBtn" disabled>
                         <i class="bi bi-check-circle me-2"></i>Checkout
@@ -162,6 +170,8 @@
         border-radius: 12px;
         overflow: hidden;
         transition: all 0.3s ease;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
     }
     
     .item-card:hover {
@@ -170,18 +180,39 @@
         border-color: #667eea;
     }
     
-    #orderDetailsCard, #orderSummaryCard {
+    .item-card .card-title {
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        white-space: normal;
+        hyphens: auto;
+        -webkit-hyphens: auto;
+        -ms-hyphens: auto;
+        line-height: 1.4;
+    }
+    
+    #orderDetailsCard {
         position: sticky;
         top: calc(var(--header-height) + 20px);
         max-height: calc(100vh - var(--header-height) - 40px);
         overflow-y: auto;
+        z-index: 10;
     }
     
     #orderSummaryCard {
+        position: sticky;
+        top: calc(var(--header-height) + 20px);
+        max-height: calc(100vh - var(--header-height) - 40px);
+        overflow-y: auto;
+        z-index: 10;
         margin-top: 1rem;
     }
     
-    #orderDetailsCard .card-body, #orderSummaryCard .card-body {
+    #orderDetailsCard .card-body {
+        max-height: calc(100vh - var(--header-height) - 200px);
+        overflow-y: auto;
+    }
+    
+    #orderSummaryCard .card-body {
         max-height: calc(100vh - var(--header-height) - 200px);
         overflow-y: auto;
     }
@@ -209,6 +240,58 @@
         border-radius: 3px;
     }
     
+    /* Responsive for order page */
+    @media (max-width: 991px) {
+        .row > .col-lg-8,
+        .row > .col-lg-4 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+        
+        #orderDetailsCard,
+        #orderSummaryCard {
+            position: relative !important;
+            top: auto !important;
+            max-height: none !important;
+            margin-bottom: 1rem;
+        }
+        
+        #itemsList .col-md-6,
+        #itemsList .col-lg-4 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+    }
+    
+    @media (min-width: 768px) and (max-width: 991px) {
+        #itemsList .col-md-6 {
+            flex: 0 0 50%;
+            max-width: 50%;
+        }
+    }
+    
+    /* Fix text wrapping on low resolution screens */
+    @media (max-width: 576px) {
+        .item-card .card-title {
+            font-size: 0.9rem;
+            line-height: 1.3;
+        }
+        
+        .item-card .card-body {
+            padding: 0.75rem !important;
+        }
+    }
+    
+    /* Prevent single character line breaks */
+    .item-card .card-title,
+    .item-card .card-body {
+        word-break: break-word;
+        overflow-wrap: break-word;
+        hyphens: auto;
+        -webkit-hyphens: auto;
+        -ms-hyphens: auto;
+    }
+    
     .order-item-card {
         border: 1px solid #e9ecef;
         border-radius: 8px;
@@ -220,6 +303,28 @@
     .order-item-card:hover {
         background-color: #ffffff;
         box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    @media (max-width: 576px) {
+        .order-item-card {
+            padding: 10px;
+        }
+        
+        .order-item-card .btn-group {
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+        
+        .order-item-card .btn-group .btn {
+            flex: 1;
+        }
+        
+        .order-item-card strong {
+            width: 100%;
+            text-align: left !important;
+            margin-top: 0.5rem;
+            margin-left: 0 !important;
+        }
     }
     .quantity-controls .btn {
         border-radius: 0;
@@ -244,6 +349,8 @@ let tables = [];
 let shops = [];
 let selectedShopId = null;
 let selectedDiscount = null;
+let flatDiscountAmount = 0;
+let autoFlatDiscount = null; // Shop's automatic flat discount
 
 waitForDependencies(function() {
     // Get user from API to ensure role relationship is loaded
@@ -327,6 +434,14 @@ waitForDependencies(function() {
             loadCustomers();
             loadTables();
             loadShopSettings();
+            // Reset discount fields when shop changes
+            selectedDiscount = null;
+            autoFlatDiscount = null;
+            flatDiscountAmount = 0;
+            $('#discountCode').val('');
+            $('#discountMessage').text('').removeClass('text-success text-danger');
+            $('#flatDiscountSelect').val('');
+            enableDiscountCode();
         } else {
             items = [];
             customers = [];
@@ -589,18 +704,18 @@ function renderItems(itemsToRender) {
         const escapedShopName = shopName.replace(/'/g, "\\'");
         
         html += `
-            <div class="col-md-6 col-lg-4">
+            <div class="col-12 col-sm-6 col-md-6 col-lg-4">
                 <div class="card border-0 shadow-sm h-100 item-card" style="transition: all 0.3s ease; cursor: pointer;" onclick="addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
                     <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="card-title mb-0 fw-bold" style="font-size: 1rem; color: #1e293b;">${item.name}</h6>
-                            <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-size: 0.65rem; padding: 0.25rem 0.5rem;">${shopName}</span>
+                        <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                            <h6 class="card-title mb-0 fw-bold" style="font-size: 1rem; color: #1e293b; flex: 1; min-width: 0; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; line-height: 1.4;">${item.name}</h6>
+                            <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-size: 0.65rem; padding: 0.25rem 0.5rem; white-space: nowrap; flex-shrink: 0;">${shopName}</span>
                         </div>
                         ${item.description ? `<p class="text-muted small mb-2" style="font-size: 0.8rem; line-height: 1.4;">${item.description.substring(0, 60)}${item.description.length > 60 ? '...' : ''}</p>` : ''}
-                        <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
                             <span class="fw-bold" style="font-size: 1.1rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${displayPrice}</span>
-                            <button class="btn btn-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; border-radius: 8px; padding: 0.4rem 1rem; font-weight: 600;" onclick="event.stopPropagation(); addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
-                                <i class="bi bi-plus-circle me-1"></i> Add
+                            <button class="btn btn-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; border-radius: 8px; padding: 0.4rem 1rem; font-weight: 600; white-space: nowrap;" onclick="event.stopPropagation(); addToOrder('${item.id}', '${escapedItemName}', ${item.price || 0}, ${variantsParam}, '${itemShopId}', '${escapedShopName}')">
+                                <i class="bi bi-plus-circle me-1"></i> <span class="d-none d-sm-inline">Add</span>
                             </button>
                         </div>
                     </div>
@@ -722,10 +837,140 @@ function loadShopSettings() {
         onSuccess: function(response) {
             if (response.success && response.data) {
                 shopSettings = response.data;
+                // Update global currency
+                if (shopSettings.currency) {
+                    globalCurrency = shopSettings.currency;
+                }
+                // Load shop's active flat discount
+                loadShopFlatDiscount(shopId);
                 updateOrderSummary();
             }
         }
     });
+}
+
+function loadShopFlatDiscount(shopId) {
+    // Get all active flat discounts (type="fixed") for this shop
+    apiCall({
+        url: `/api/discounts?shop_id=${shopId}&is_active=1&type=fixed&per_page=100`,
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data && response.data.data) {
+                const discounts = response.data.data || [];
+                const now = new Date();
+                
+                // Filter valid discounts
+                const validDiscounts = discounts.filter(discount => {
+                    const startDate = discount.start_date ? new Date(discount.start_date) : null;
+                    const endDate = discount.end_date ? new Date(discount.end_date) : null;
+                    
+                    if (startDate && now < startDate) return false;
+                    if (endDate && now > endDate) return false;
+                    if (discount.usage_limit && discount.used_count >= discount.usage_limit) return false;
+                    return discount.type === 'fixed';
+                });
+                
+                // Populate dropdown
+                let html = '<option value="">No Flat Discount</option>';
+                validDiscounts.forEach(function(discount) {
+                    const displayText = `${discount.name} - ${formatCurrency(discount.value)}`;
+                    html += `<option value="${discount.id}" data-discount='${JSON.stringify(discount)}'>${displayText}</option>`;
+                });
+                $('#flatDiscountSelect').html(html);
+                
+                // If only one discount, auto-select it
+                if (validDiscounts.length === 1) {
+                    $('#flatDiscountSelect').val(validDiscounts[0].id);
+                    applySelectedFlatDiscount();
+                } else {
+                    // Clear any previous selection
+                    autoFlatDiscount = null;
+                    flatDiscountAmount = 0;
+                    enableDiscountCode();
+                }
+            } else {
+                // No flat discounts found
+                $('#flatDiscountSelect').html('<option value="">No Flat Discount</option>');
+                autoFlatDiscount = null;
+                flatDiscountAmount = 0;
+                enableDiscountCode();
+            }
+            updateOrderSummary();
+        },
+        onError: function() {
+            // On error, clear dropdown
+            $('#flatDiscountSelect').html('<option value="">No Flat Discount</option>');
+            autoFlatDiscount = null;
+            flatDiscountAmount = 0;
+            enableDiscountCode();
+            updateOrderSummary();
+        }
+    });
+}
+
+function applySelectedFlatDiscount() {
+    const selectedId = $('#flatDiscountSelect').val();
+    
+    if (!selectedId) {
+        // No discount selected
+        autoFlatDiscount = null;
+        flatDiscountAmount = 0;
+        enableDiscountCode();
+        updateOrderSummary();
+        return;
+    }
+    
+    // Get discount data from selected option
+    const selectedOption = $('#flatDiscountSelect option:selected');
+    const discountData = selectedOption.data('discount');
+    
+    if (discountData) {
+        autoFlatDiscount = discountData;
+        flatDiscountAmount = parseFloat(discountData.value) || 0;
+        
+        // Disable discount code field
+        $('#discountCode').prop('disabled', true);
+        $('#applyDiscountBtn').prop('disabled', true);
+        $('#discountCode').val('');
+        selectedDiscount = null;
+        $('#discountMessage').text('').removeClass('text-success text-danger');
+        
+        // Show message
+        $('#autoFlatDiscountMessage').text(`Flat discount applied: ${formatCurrency(flatDiscountAmount)} (${discountData.name})`).removeClass('text-warning').addClass('text-success').show();
+    } else {
+        // Fallback: fetch discount from API
+        apiCall({
+            url: `/api/discounts/${selectedId}`,
+            method: 'GET',
+            onSuccess: function(response) {
+                if (response.success && response.data) {
+                    const discount = response.data;
+                    autoFlatDiscount = discount;
+                    flatDiscountAmount = parseFloat(discount.value) || 0;
+                    
+                    // Disable discount code field
+                    $('#discountCode').prop('disabled', true);
+                    $('#applyDiscountBtn').prop('disabled', true);
+                    $('#discountCode').val('');
+                    selectedDiscount = null;
+                    $('#discountMessage').text('').removeClass('text-success text-danger');
+                    
+                    // Show message
+                    $('#autoFlatDiscountMessage').text(`Flat discount applied: ${formatCurrency(flatDiscountAmount)} (${discount.name})`).removeClass('text-warning').addClass('text-success').show();
+                    updateOrderSummary();
+                }
+            }
+        });
+        return;
+    }
+    
+    updateOrderSummary();
+}
+
+function enableDiscountCode() {
+    $('#discountCode').prop('disabled', false);
+    $('#applyDiscountBtn').prop('disabled', false);
+    $('#autoFlatDiscountMessage').hide();
 }
 
 function applyDiscountCode() {
@@ -788,6 +1033,15 @@ function applyDiscountCode() {
                     }
                     
                     // Discount is valid
+                    // But if auto flat discount is active, don't allow discount code
+                    if (autoFlatDiscount && flatDiscountAmount > 0) {
+                        Toast.warning('Cannot apply discount code when shop has automatic flat discount active');
+                        selectedDiscount = null;
+                        $('#discountCode').val('');
+                        $('#discountMessage').text('').removeClass('text-success text-danger');
+                        return;
+                    }
+                    
                     selectedDiscount = discount;
                     $('#discountMessage').text(`Discount applied: ${discount.name}`).removeClass('text-danger').addClass('text-success');
                     Toast.success('Discount code applied successfully');
@@ -814,12 +1068,24 @@ function applyDiscountCode() {
     });
 }
 
+// Removed manual flat discount functions - now automatic based on shop
+
 function updateOrderSummary() {
     let subtotal = orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     
     // Calculate discount
     let discountAmount = 0;
-    if (selectedDiscount && subtotal > 0) {
+    
+    // Priority: Auto flat discount (from shop) overrides discount code
+    if (autoFlatDiscount && flatDiscountAmount > 0) {
+        // Apply automatic flat discount (cannot exceed subtotal)
+        discountAmount = Math.min(flatDiscountAmount, subtotal);
+        // Check minimum purchase requirement if any
+        if (autoFlatDiscount.min_purchase && subtotal < autoFlatDiscount.min_purchase) {
+            discountAmount = 0;
+            $('#autoFlatDiscountMessage').text(`Minimum purchase of ${formatCurrency(autoFlatDiscount.min_purchase)} required for flat discount`).removeClass('text-success').addClass('text-warning');
+        }
+    } else if (selectedDiscount && subtotal > 0) {
         // Check minimum purchase requirement
         if (selectedDiscount.min_purchase && subtotal < selectedDiscount.min_purchase) {
             Toast.warning(`Minimum purchase of ${formatCurrency(selectedDiscount.min_purchase)} required for this discount`);
@@ -879,25 +1145,30 @@ function updateOrderSummary() {
     orderItems.forEach(function(item, index) {
         const shopBadge = item.shop_name ? `<span class="badge bg-info text-dark small ms-2">${item.shop_name}</span>` : '';
         html += `
-            <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
-                <div class="flex-grow-1">
-                    <small class="fw-bold">${item.name}${shopBadge}</small><br>
-                    <small class="text-muted">${formatCurrency(item.price)} each</small>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <div class="btn-group btn-group-sm" role="group">
-                        <button class="btn btn-outline-secondary" onclick="decreaseQuantity(${index})" title="Decrease">
-                            <i class="bi bi-dash"></i>
-                        </button>
-                        <span class="btn btn-outline-secondary disabled" style="min-width: 40px;">${item.quantity}</span>
-                        <button class="btn btn-outline-secondary" onclick="increaseQuantity(${index})" title="Increase">
-                            <i class="bi bi-plus"></i>
+            <div class="order-item-card mb-2">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div class="flex-grow-1" style="min-width: 150px;">
+                        <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                            <small class="fw-bold">${item.name}</small>
+                            ${shopBadge}
+                        </div>
+                        <small class="text-muted d-block">${formatCurrency(item.price)} each</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button class="btn btn-outline-secondary" onclick="decreaseQuantity(${index})" title="Decrease">
+                                <i class="bi bi-dash"></i>
+                            </button>
+                            <span class="btn btn-outline-secondary disabled" style="min-width: 40px;">${item.quantity}</span>
+                            <button class="btn btn-outline-secondary" onclick="increaseQuantity(${index})" title="Increase">
+                                <i class="bi bi-plus"></i>
+                            </button>
+                        </div>
+                        <strong class="ms-2" style="min-width: 60px; text-align: right; font-size: 0.95rem;">${formatCurrency(item.price * item.quantity)}</strong>
+                        <button class="btn btn-sm btn-link text-danger p-1" onclick="removeFromOrder(${index})" title="Remove">
+                            <i class="bi bi-trash"></i>
                         </button>
                     </div>
-                    <strong class="ms-2" style="min-width: 60px; text-align: right;">${formatCurrency(item.price * item.quantity)}</strong>
-                    <button class="btn btn-sm btn-link text-danger" onclick="removeFromOrder(${index})" title="Remove">
-                        <i class="bi bi-trash"></i>
-                    </button>
                 </div>
             </div>
         `;
@@ -995,7 +1266,8 @@ function createOrder() {
         customer_name: customerName,
         customer_phone: customerPhone,
         table_id: tableId,
-        discount_id: selectedDiscount ? selectedDiscount.id : null,
+        discount_id: (autoFlatDiscount && flatDiscountAmount > 0) ? autoFlatDiscount.id : (selectedDiscount ? selectedDiscount.id : null),
+        flat_discount_amount: (autoFlatDiscount && flatDiscountAmount > 0) ? flatDiscountAmount : null,
         payment_method: paymentMethod,
         notes: notes,
         items: orderItems.map(item => {

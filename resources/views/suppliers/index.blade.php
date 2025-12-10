@@ -60,6 +60,18 @@
             <form id="supplierForm">
                 <input type="hidden" id="supplierEditId">
                 <div class="modal-body">
+                    <div class="mb-3" id="addSupplierShopSelectContainer" style="display: none;">
+                        <label for="addSupplierShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addSupplierShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editSupplierShopSelectContainer" style="display: none;">
+                        <label for="editSupplierShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="editSupplierShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label for="supplierName" class="form-label">Name *</label>
                         <input type="text" class="form-control" id="supplierName" name="name" required>
@@ -123,6 +135,13 @@ waitForDependencies(function() {
         $('#supplierActive').prop('checked', true);
         $('#addSupplierModalLabel').text('New Supplier');
         $('#supplierSubmitBtn').text('Create Supplier');
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addSupplierModal').on('show.bs.modal', function() {
+        if (!$('#supplierEditId').val()) {
+            loadSupplierShopOptions(null, true); // true = for add mode
+        }
     });
 });
 
@@ -233,9 +252,54 @@ function editSupplier(id) {
                 $('#supplierAddress').val(supplier.address || '');
                 $('#supplierNotes').val(supplier.notes || '');
                 $('#supplierActive').prop('checked', supplier.is_active || false);
+                
+                // Load shop options and set current shop
+                loadSupplierShopOptions(supplier.shop_id);
+                
                 $('#addSupplierModalLabel').text('Edit Supplier');
                 $('#supplierSubmitBtn').text('Update Supplier');
                 $('#addSupplierModal').modal('show');
+            }
+        }
+    });
+}
+
+function loadSupplierShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addSupplierShopId').html(html).prop('required', true);
+                                    $('#addSupplierShopSelectContainer').show();
+                                } else {
+                                    $('#editSupplierShopId').html(html).prop('required', true);
+                                    $('#editSupplierShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addSupplierShopSelectContainer').hide();
+                    $('#editSupplierShopSelectContainer').hide();
+                }
             }
         }
     });
@@ -259,14 +323,61 @@ function deleteSupplier(id) {
 }
 
 function createSupplier() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get user info from API
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addSupplierShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createSupplierWithShopId(shopId);
+            }
+        },
+        onError: function() {
+            const user = @json(auth()->user());
+            const isAdmin = user && user.role && user.role.name === 'admin';
+            let shopId = null;
+            
+            if (isAdmin) {
+                const filterShopId = currentFilters?.shop_id;
+                if (filterShopId) {
+                    shopId = filterShopId;
+                } else {
+                    Toast.error('Please filter by a shop first, or contact administrator.');
+                    return;
+                }
+            } else {
+                shopId = user?.shop_id || user?.shop?.id;
+                if (!shopId) {
+                    Toast.error('Shop ID is missing. Please contact administrator.');
+                    return;
+                }
+            }
+            
+            createSupplierWithShopId(shopId);
+        }
+    });
+}
+
+function createSupplierWithShopId(shopId) {
     const supplierData = {
         name: $('#supplierName').val(),
         shop_id: shopId,
@@ -294,14 +405,47 @@ function createSupplier() {
 
 function updateSupplier() {
     const supplierId = $('#supplierEditId').val();
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get shop_id - from selector if admin, otherwise from existing supplier
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editSupplierShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateSupplierWithShopId(supplierId, shopId);
+                } else {
+                    // Get shop_id from existing supplier
+                    apiCall({
+                        url: `/api/suppliers/${supplierId}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateSupplierWithShopId(supplierId, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateSupplierWithShopId(supplierId, shopId) {
     const supplierData = {
         name: $('#supplierName').val(),
         shop_id: shopId,

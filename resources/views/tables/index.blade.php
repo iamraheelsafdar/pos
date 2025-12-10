@@ -45,6 +45,18 @@
             </div>
             <form id="tableForm">
                 <div class="modal-body">
+                    <div class="mb-3" id="addTableShopSelectContainer" style="display: none;">
+                        <label for="addTableShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addTableShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editTableShopSelectContainer" style="display: none;">
+                        <label for="editTableShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="editTableShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label for="tableName" class="form-label">Table Name *</label>
                         <input type="text" class="form-control" id="tableName" name="name" required>
@@ -97,6 +109,14 @@ waitForDependencies(function() {
         $('#tableForm').removeData('edit-id');
         $('#addTableModalLabel').text('New Table');
         $('#tableForm button[type="submit"]').text('Create Table');
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addTableModal').on('show.bs.modal', function() {
+        if (!$('#tableForm').data('edit-id')) {
+            // Only load for create mode
+            loadTableShopOptions(null, true); // true = for add mode
+        }
     });
 });
 
@@ -191,13 +211,58 @@ function renderTables(tables) {
 }
 
 function createTable() {
-    const shopId = getShopId();
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get user info
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addTableShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createTableWithShopId(shopId);
+            }
+        },
+        onError: function() {
+            const user = @json(auth()->user());
+            const isAdmin = user && user.role && user.role.name === 'admin';
+            let shopId = null;
+            
+            if (isAdmin) {
+                shopId = $('#addTableShopId').val() || currentFilters?.shop_id;
+                if (!shopId) {
+                    Toast.error('Please select a shop');
+                    return;
+                }
+            } else {
+                shopId = user?.shop_id || user?.shop?.id;
+                if (!shopId) {
+                    Toast.error('Shop ID is missing. Please contact administrator.');
+                    return;
+                }
+            }
+            createTableWithShopId(shopId);
+        }
+    });
+}
+
+function createTableWithShopId(shopId) {
     const tableData = {
         name: $('#tableName').val(),
         shop_id: shopId,
@@ -235,6 +300,9 @@ function editTable(id) {
                 $('#tableStatus').val(table.status || 'available');
                 $('#tableNotes').val(table.notes || '');
                 
+                // Load shop options and set current shop
+                loadTableShopOptions(table.shop_id);
+                
                 // Change modal title and button
                 $('#addTableModalLabel').text('Edit Table');
                 $('#tableForm button[type="submit"]').text('Update Table');
@@ -249,13 +317,88 @@ function editTable(id) {
     });
 }
 
+function loadTableShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addTableShopId').html(html).prop('required', true);
+                                    $('#addTableShopSelectContainer').show();
+                                } else {
+                                    $('#editTableShopId').html(html).prop('required', true);
+                                    $('#editTableShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addTableShopSelectContainer').hide();
+                    $('#editTableShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
 function updateTable(id) {
-    const shopId = getShopId();
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get shop_id - from selector if admin, otherwise from existing table
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editTableShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateTableWithShopId(id, shopId);
+                } else {
+                    // Get shop_id from existing table
+                    apiCall({
+                        url: `/api/tables/${id}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateTableWithShopId(id, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateTableWithShopId(id, shopId) {
     
     const tableData = {
         name: $('#tableName').val(),

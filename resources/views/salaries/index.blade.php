@@ -68,6 +68,18 @@
             <form id="salaryForm">
                 <input type="hidden" id="salaryEditId">
                 <div class="modal-body">
+                    <div class="mb-3" id="addSalaryShopSelectContainer" style="display: none;">
+                        <label for="addSalaryShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addSalaryShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editSalaryShopSelectContainer" style="display: none;">
+                        <label for="editSalaryShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="editSalaryShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Staff *</label>
@@ -142,6 +154,14 @@ waitForDependencies(function() {
         $('#addSalaryModalLabel').text('New Salary');
         $('#salarySubmitBtn').text('Create Salary');
         $('#salaryMonth').val(new Date().toISOString().slice(0, 7));
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addSalaryModal').on('show.bs.modal', function() {
+        if (!$('#salaryEditId').val()) {
+            // Only load for create mode
+            loadSalaryShopOptions(null, true); // true = for add mode
+        }
     });
     
     // Set default month to current month
@@ -279,6 +299,10 @@ function editSalary(id) {
                 $('#salaryDeduction').val(salary.deduction || 0);
                 $('#salaryPaid').val(salary.paid_amount);
                 $('#salaryStatus').val(salary.status);
+                
+                // Load shop options and set current shop
+                loadSalaryShopOptions(salary.shop_id, false);
+                
                 $('#addSalaryModalLabel').text('Edit Salary');
                 $('#salarySubmitBtn').text('Update Salary');
                 $('#addSalaryModal').modal('show');
@@ -305,13 +329,79 @@ function deleteSalary(id) {
 }
 
 function createSalary() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get user info
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addSalaryShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createSalaryWithShopId(shopId);
+            }
+        }
+    });
+}
+
+function loadSalaryShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addSalaryShopId').html(html).prop('required', true);
+                                    $('#addSalaryShopSelectContainer').show();
+                                } else {
+                                    $('#editSalaryShopId').html(html).prop('required', true);
+                                    $('#editSalaryShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addSalaryShopSelectContainer').hide();
+                    $('#editSalaryShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
+function createSalaryWithShopId(shopId) {
     
     const salaryData = {
         staff_id: $('#salaryStaff').val(),
@@ -340,13 +430,47 @@ function createSalary() {
 
 function updateSalary() {
     const salaryId = $('#salaryEditId').val();
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get shop_id - from selector if admin, otherwise from existing salary
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editSalaryShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateSalaryWithShopId(salaryId, shopId);
+                } else {
+                    // Get shop_id from existing salary
+                    apiCall({
+                        url: `/api/salaries/${salaryId}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateSalaryWithShopId(salaryId, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateSalaryWithShopId(salaryId, shopId) {
     
     const salaryData = {
         staff_id: $('#salaryStaff').val(),

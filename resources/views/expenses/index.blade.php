@@ -62,6 +62,18 @@
             <form id="expenseForm">
                 <input type="hidden" id="expenseEditId">
                 <div class="modal-body">
+                    <div class="mb-3" id="addExpenseShopSelectContainer" style="display: none;">
+                        <label for="addExpenseShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addExpenseShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editExpenseShopSelectContainer" style="display: none;">
+                        <label for="editExpenseShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="editExpenseShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">Category *</label>
                         <input type="text" class="form-control" id="expenseCategory" placeholder="e.g., Rent, Utilities, Supplies" required>
@@ -109,6 +121,14 @@ waitForDependencies(function() {
         $('#addExpenseModalLabel').text('New Expense');
         $('#expenseSubmitBtn').text('Create Expense');
         $('#expenseDate').val(new Date().toISOString().split('T')[0]);
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addExpenseModal').on('show.bs.modal', function() {
+        if (!$('#expenseEditId').val()) {
+            // Only load for create mode
+            loadExpenseShopOptions(null, true); // true = for add mode
+        }
     });
     
     // Set default date to today
@@ -217,6 +237,10 @@ function editExpense(id) {
                 $('#expenseAmount').val(expense.amount);
                 $('#expenseDate').val(expense.date);
                 $('#expenseNote').val(expense.note || '');
+                
+                // Load shop options and set current shop
+                loadExpenseShopOptions(expense.shop_id, false);
+                
                 $('#addExpenseModalLabel').text('Edit Expense');
                 $('#expenseSubmitBtn').text('Update Expense');
                 $('#addExpenseModal').modal('show');
@@ -243,13 +267,79 @@ function deleteExpense(id) {
 }
 
 function createExpense() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get user info
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addExpenseShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createExpenseWithShopId(shopId);
+            }
+        }
+    });
+}
+
+function loadExpenseShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addExpenseShopId').html(html).prop('required', true);
+                                    $('#addExpenseShopSelectContainer').show();
+                                } else {
+                                    $('#editExpenseShopId').html(html).prop('required', true);
+                                    $('#editExpenseShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addExpenseShopSelectContainer').hide();
+                    $('#editExpenseShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
+function createExpenseWithShopId(shopId) {
     
     const expenseData = {
         shop_id: shopId,
@@ -275,13 +365,47 @@ function createExpense() {
 
 function updateExpense() {
     const expenseId = $('#expenseEditId').val();
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get shop_id - from selector if admin, otherwise from existing expense
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editExpenseShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateExpenseWithShopId(expenseId, shopId);
+                } else {
+                    // Get shop_id from existing expense
+                    apiCall({
+                        url: `/api/expenses/${expenseId}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateExpenseWithShopId(expenseId, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateExpenseWithShopId(expenseId, shopId) {
     
     const expenseData = {
         shop_id: shopId,

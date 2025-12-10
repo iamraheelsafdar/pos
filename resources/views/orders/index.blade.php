@@ -95,7 +95,14 @@ function loadOrders(page = 1, filters = {}) {
             }
         },
         onError: function() {
-            $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-danger py-4">Error loading orders</td></tr>');
+            if (typeof $ !== 'undefined') {
+                $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-danger py-4">Error loading orders</td></tr>');
+            } else {
+                const tbody = document.querySelector('#ordersTable tbody');
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Error loading orders</td></tr>';
+                }
+            }
         }
     });
 }
@@ -121,8 +128,11 @@ function clearFilters() {
 }
 
 function renderOrders(orders) {
+    const tbody = document.querySelector('#ordersTable tbody');
+    if (!tbody) return;
+    
     if (orders.length === 0) {
-        $('#ordersTable tbody').html('<tr><td colspan="7" class="text-center text-muted py-4">No orders found</td></tr>');
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No orders found</td></tr>';
         return;
     }
     
@@ -145,7 +155,7 @@ function renderOrders(orders) {
             </tr>
         `;
     });
-    $('#ordersTable tbody').html(html);
+    tbody.innerHTML = html;
 }
 </script>
 @include('partials.pagination')

@@ -67,11 +67,15 @@
             <div style="border-top: 1px dashed #000; padding-top: 6px; font-size: 9px;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
                     <span>Sub-Total:</span>
-                    <span><span id="receiptCurrency">₹</span><span id="receiptSubtotal">0.00</span></span>
+                    <span><span id="receiptCurrency"></span><span id="receiptSubtotal">0.00</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px; display: none;" id="receiptDiscountRow">
+                    <span>Discount:</span>
+                    <span style="color: #28a745;"><span id="receiptCurrencyDiscount"></span><span id="receiptDiscount">0.00</span></span>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
                     <span>GST (<span id="receiptTaxRate">0</span>%):</span>
-                    <span><span id="receiptCurrency2">₹</span><span id="receiptGST">0.00</span></span>
+                    <span><span id="receiptCurrency2"></span><span id="receiptGST">0.00</span></span>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                     <span>Mode:</span>
@@ -79,7 +83,7 @@
                 </div>
                 <div style="border-top: 1px dashed #000; padding-top: 4px; margin-top: 4px; font-weight: bold; display: flex; justify-content: space-between; font-size: 10px;">
                     <span>Total:</span>
-                    <span><span id="receiptCurrency3">₹</span><span id="receiptTotal">0.00</span></span>
+                    <span><span id="receiptCurrency3"></span><span id="receiptTotal">0.00</span></span>
                 </div>
             </div>
             
@@ -215,15 +219,15 @@ function renderOrderDetails(order) {
 let shopSettings = null;
 
 function prepareReceiptData(order) {
-    // Load shop settings for currency and shop info
-    const shopId = getShopId();
-    let currency = '₹';
+    // Get shop information from order's shop relationship
+    const shopId = order.shop_id || getShopId();
+    let currency = globalCurrency || '₹';
     let shopName = order.shop?.name || 'POS SYSTEM';
     let shopAddress = order.shop?.address || '';
     let shopPhone = order.shop?.phone || '';
     let footerMessage = '**SAVE PAPER SAVE NATURE !!**';
     
-    // Fetch shop settings
+    // Fetch shop settings only for currency and footer message
     if (shopId) {
         apiCall({
             url: `/api/shop-settings?shop_id=${shopId}`,
@@ -233,20 +237,10 @@ function prepareReceiptData(order) {
                     shopSettings = response.data;
                     const settings = response.data;
                     currency = settings.currency || globalCurrency || '₹';
-                    if (settings.shop_name) shopName = settings.shop_name;
-                    // Handle multiple addresses - use first one
-                    if (settings.shop_addresses && Array.isArray(settings.shop_addresses) && settings.shop_addresses.length > 0) {
-                        shopAddress = settings.shop_addresses[0];
-                    } else if (settings.shop_address) {
-                        shopAddress = settings.shop_address;
+                    // Get footer message from settings
+                    if (settings.receipt_footer_message) {
+                        footerMessage = settings.receipt_footer_message;
                     }
-                    // Handle multiple phones - use first one
-                    if (settings.shop_phones && Array.isArray(settings.shop_phones) && settings.shop_phones.length > 0) {
-                        shopPhone = settings.shop_phones[0];
-                    } else if (settings.shop_phone) {
-                        shopPhone = settings.shop_phone;
-                    }
-                    if (settings.receipt_footer_message) footerMessage = settings.receipt_footer_message;
                     
                     // Update global currency
                     if (settings.currency) {
@@ -254,13 +248,21 @@ function prepareReceiptData(order) {
                     }
                     
                     updateReceiptDisplay();
+                } else {
+                    // Use global currency if no settings
+                    currency = globalCurrency || '₹';
+                    updateReceiptDisplay();
                 }
             },
             onError: function() {
+                // Use global currency on error
+                currency = globalCurrency || '₹';
                 updateReceiptDisplay();
             }
         });
     } else {
+        // Use global currency if no shop
+        currency = globalCurrency || '₹';
         updateReceiptDisplay();
     }
     
@@ -315,6 +317,7 @@ function prepareReceiptData(order) {
         
         // Calculate totals - use actual tax from order
         const subtotal = parseFloat(order.subtotal || 0);
+        const discount = parseFloat(order.discount_amount || order.discount || 0);
         const tax = parseFloat(order.tax || 0);
         const total = parseFloat(order.total_amount || 0);
         
@@ -336,9 +339,18 @@ function prepareReceiptData(order) {
         }
         
         // Update currency symbols
-        $('#receiptCurrency, #receiptCurrency2, #receiptCurrency3').text(currency);
+        $('#receiptCurrency, #receiptCurrency2, #receiptCurrency3, #receiptCurrencyDiscount').text(currency);
         
         $('#receiptSubtotal').text(subtotal.toFixed(2));
+        
+        // Show discount if exists
+        if (discount > 0) {
+            $('#receiptDiscountRow').show();
+            $('#receiptDiscount').text(discount.toFixed(2));
+        } else {
+            $('#receiptDiscountRow').hide();
+        }
+        
         $('#receiptTaxRate').text(taxRate);
         $('#receiptGST').text(tax.toFixed(2));
         $('#receiptTotal').text(total.toFixed(2));

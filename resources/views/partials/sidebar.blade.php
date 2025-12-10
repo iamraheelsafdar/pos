@@ -1,3 +1,4 @@
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <aside class="sidebar" id="sidebar">
     <ul class="sidebar-menu">
         <li class="sidebar-menu-item">

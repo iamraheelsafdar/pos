@@ -63,6 +63,18 @@
             </div>
             <form id="shiftForm">
                 <div class="modal-body">
+                    <div class="mb-3" id="addShiftShopSelectContainer" style="display: none;">
+                        <label for="addShiftShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addShiftShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editShiftShopSelectContainer" style="display: none;">
+                        <label for="editShiftShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="editShiftShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label for="shiftDate" class="form-label">Date *</label>
                         <input type="date" class="form-control" id="shiftDate" name="date" required>
@@ -97,6 +109,14 @@ waitForDependencies(function() {
     $('#shiftForm').on('submit', function(e) {
         e.preventDefault();
         createShift();
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addShiftModal').on('show.bs.modal', function() {
+        if (!$('#shiftForm').data('edit-id')) {
+            // Only load for create mode
+            loadShiftShopOptions(null, true); // true = for add mode
+        }
     });
 });
 
@@ -183,19 +203,103 @@ function renderShifts(shifts) {
 }
 
 function createShift() {
-    const shopId = getShopId();
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
-    // Get authenticated user ID
-    const user = @json(auth()->user());
+    // Get user info
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addShiftShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createShiftWithData(shopId, user.id);
+            }
+        },
+        onError: function() {
+            const user = @json(auth()->user());
+            const isAdmin = user && user.role && user.role.name === 'admin';
+            let shopId = null;
+            
+            if (isAdmin) {
+                shopId = $('#addShiftShopId').val() || currentFilters?.shop_id;
+                if (!shopId) {
+                    Toast.error('Please select a shop');
+                    return;
+                }
+            } else {
+                shopId = user?.shop_id || user?.shop?.id;
+                if (!shopId) {
+                    Toast.error('Shop ID is missing. Please contact administrator.');
+                    return;
+                }
+            }
+            createShiftWithData(shopId, user ? user.id : null);
+        }
+    });
+}
+
+function loadShiftShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addShiftShopId').html(html).prop('required', true);
+                                    $('#addShiftShopSelectContainer').show();
+                                } else {
+                                    $('#editShiftShopId').html(html).prop('required', true);
+                                    $('#editShiftShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addShiftShopSelectContainer').hide();
+                    $('#editShiftShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
+function createShiftWithData(shopId, cashierId) {
     
     const shiftData = {
         shop_id: shopId,
-        cashier_id: user ? user.id : null,
+        cashier_id: cashierId,
         date: $('#shiftDate').val(),
         opening_balance: parseFloat($('#openingBalance').val()),
         notes: $('#shiftNotes').val() || null,

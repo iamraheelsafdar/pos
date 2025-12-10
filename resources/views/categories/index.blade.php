@@ -33,6 +33,18 @@
             </div>
             <div class="modal-body">
                 <form id="categoryForm">
+                    <div class="mb-3" id="addCategoryShopSelectContainer" style="display: none;">
+                        <label class="form-label">Shop *</label>
+                        <select class="form-select" id="addCategoryShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editCategoryShopSelectContainer" style="display: none;">
+                        <label class="form-label">Shop *</label>
+                        <select class="form-select" id="editCategoryShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">Name</label>
                         <input type="text" class="form-control" name="name" required>
@@ -65,6 +77,14 @@ waitForDependencies(function() {
         $('#categoryForm').removeData('edit-id');
         $('#addCategoryModal .modal-title').text('Add Category');
         $('#categoryForm button[type="submit"]').text('Create Category');
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addCategoryModal').on('show.bs.modal', function() {
+        if (!$('#categoryForm').data('edit-id')) {
+            // Only load for create mode
+            loadCategoryShopOptions(null, true); // true = for add mode
+        }
     });
 });
 
@@ -120,21 +140,49 @@ function renderCategories(categories) {
 }
 
 function createCategory() {
-    const formData = {
-        name: $('input[name="name"]').val(),
-        shop_id: '{{ auth()->user()->shop_id }}'
-    };
-    
+    // Get user info
     apiCall({
-        url: '/api/categories',
-        method: 'POST',
-        data: formData,
-        showSuccessToast: true,
+        url: '/api/auth/me',
+        method: 'GET',
         onSuccess: function(response) {
-            if (response.success) {
-                $('#addCategoryModal').modal('hide');
-                $('#categoryForm')[0].reset();
-                loadCategories();
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addCategoryShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                const formData = {
+                    name: $('input[name="name"]').val(),
+                    shop_id: shopId
+                };
+                
+                apiCall({
+                    url: '/api/categories',
+                    method: 'POST',
+                    data: formData,
+                    showSuccessToast: true,
+                    onSuccess: function(response) {
+                        if (response.success) {
+                            $('#addCategoryModal').modal('hide');
+                            $('#categoryForm')[0].reset();
+                            loadCategories();
+                        }
+                    }
+                });
             }
         }
     });
@@ -151,6 +199,9 @@ function editCategory(id, name) {
                 // Populate form
                 $('input[name="name"]').val(category.name);
                 
+                // Load shop options and set current shop
+                loadCategoryShopOptions(category.shop_id);
+                
                 // Change modal title and button
                 $('#addCategoryModal .modal-title').text('Edit Category');
                 $('#categoryForm button[type="submit"]').text('Update Category');
@@ -165,14 +216,88 @@ function editCategory(id, name) {
     });
 }
 
+function loadCategoryShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addCategoryShopId').html(html).prop('required', true);
+                                    $('#addCategoryShopSelectContainer').show();
+                                } else {
+                                    $('#editCategoryShopId').html(html).prop('required', true);
+                                    $('#editCategoryShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addCategoryShopSelectContainer').hide();
+                    $('#editCategoryShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
 function updateCategory(id) {
-    const shopId = getShopId();
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get shop_id - from selector if admin, otherwise from existing category
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editCategoryShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateCategoryWithShopId(id, shopId);
+                } else {
+                    // Get shop_id from existing category
+                    apiCall({
+                        url: `/api/categories/${id}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateCategoryWithShopId(id, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateCategoryWithShopId(id, shopId) {
     const categoryData = {
         name: $('input[name="name"]').val(),
         shop_id: shopId

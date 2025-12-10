@@ -61,6 +61,12 @@
             </div>
             <form id="discountForm">
                 <div class="modal-body">
+                    <div class="mb-3" id="addDiscountShopSelectContainer" style="display: none;">
+                        <label for="addDiscountShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addDiscountShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="discountCode" class="form-label">Code *</label>
@@ -130,6 +136,7 @@
 <script>
 waitForDependencies(function() {
     loadDiscounts();
+    loadDiscountShopOptions();
     
     $('#discountForm').on('submit', function(e) {
         e.preventDefault();
@@ -147,8 +154,54 @@ waitForDependencies(function() {
         $('#discountForm').removeData('edit-id');
         $('#addDiscountModalLabel').text('New Discount');
         $('#discountForm button[type="submit"]').text('Create Discount');
+        // Reset discount type to default
+        $('#discountType').val('percentage');
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addDiscountModal').on('show.bs.modal', function() {
+        loadDiscountShopOptions();
+        // Ensure discount type dropdown is visible and has options
+        if ($('#discountType option').length < 2) {
+            $('#discountType').html('<option value="percentage">Percentage</option><option value="fixed">Fixed Amount</option>');
+        }
     });
 });
+
+function loadDiscountShopOptions(selectedShopId = null) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                $('#addDiscountShopId').html(html).prop('required', true);
+                                $('#addDiscountShopSelectContainer').show();
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector, use their shop
+                    $('#addDiscountShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
 
 let currentPage = 1;
 
@@ -240,14 +293,59 @@ function renderDiscounts(discounts) {
 }
 
 function createDiscount() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get user info from API
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addDiscountShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createDiscountWithShopId(shopId);
+            }
+        },
+        onError: function() {
+            const user = @json(auth()->user());
+            const isAdmin = user && user.role && user.role.name === 'admin';
+            let shopId = null;
+            
+            if (isAdmin) {
+                shopId = $('#addDiscountShopId').val() || currentFilters?.shop_id;
+                if (!shopId) {
+                    Toast.error('Please select a shop');
+                    return;
+                }
+            } else {
+                shopId = user?.shop_id || user?.shop?.id;
+                if (!shopId) {
+                    Toast.error('Shop ID is missing. Please contact administrator.');
+                    return;
+                }
+            }
+            
+            createDiscountWithShopId(shopId);
+        }
+    });
+}
+
+function createDiscountWithShopId(shopId) {
     const discountData = {
         code: $('#discountCode').val(),
         name: $('#discountName').val(),
@@ -290,10 +388,15 @@ function editDiscount(id) {
         onSuccess: function(response) {
             if (response.success && response.data) {
                 const discount = response.data;
+                // Ensure discount type dropdown has options
+                if ($('#discountType option').length < 2) {
+                    $('#discountType').html('<option value="percentage">Percentage</option><option value="fixed">Fixed Amount</option>');
+                }
+                
                 // Populate form
                 $('#discountCode').val(discount.code);
                 $('#discountName').val(discount.name);
-                $('#discountType').val(discount.type);
+                $('#discountType').val(discount.type || 'percentage');
                 $('#discountValue').val(discount.value);
                 $('#minPurchase').val(discount.min_purchase || '');
                 $('#maxDiscount').val(discount.max_discount || '');
@@ -301,6 +404,9 @@ function editDiscount(id) {
                 $('#endDate').val(discount.end_date || '');
                 $('#usageLimit').val(discount.usage_limit || '');
                 $('#discountActive').prop('checked', discount.is_active);
+                
+                // Load shop options and set current shop
+                loadDiscountShopOptions(discount.shop_id);
                 
                 // Change modal title and button
                 $('#addDiscountModalLabel').text('Edit Discount');
@@ -317,13 +423,46 @@ function editDiscount(id) {
 }
 
 function updateDiscount(id) {
-    const shopId = getShopId();
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get shop_id - from selector if admin, otherwise from existing discount
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#addDiscountShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateDiscountWithShopId(id, shopId);
+                } else {
+                    // Get shop_id from existing discount
+                    apiCall({
+                        url: `/api/discounts/${id}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateDiscountWithShopId(id, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateDiscountWithShopId(id, shopId) {
     const discountData = {
         code: $('#discountCode').val(),
         name: $('#discountName').val(),

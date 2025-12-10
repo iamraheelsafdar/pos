@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'POS System')</title>
@@ -416,12 +416,28 @@
             overflow-x: hidden;
         }
         
-        @media (max-width: 768px) {
+        @media (max-width: 767px) {
             .navbar {
                 z-index: 1002;
             }
             .sidebar {
                 z-index: 1001;
+            }
+            
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 1000;
+                display: none;
+                transition: opacity 0.3s ease;
+            }
+            
+            .sidebar-overlay.show {
+                display: block;
             }
         }
 
@@ -526,6 +542,25 @@
             padding-bottom: 20px;
         }
         
+        /* Ensure proper spacing on all devices */
+        @media (min-width: 1200px) {
+            .container-fluid {
+                padding: 2rem;
+            }
+        }
+        
+        @media (min-width: 992px) and (max-width: 1199px) {
+            .container-fluid {
+                padding: 1.5rem;
+            }
+        }
+        
+        @media (min-width: 768px) and (max-width: 991px) {
+            .container-fluid {
+                padding: 1.25rem;
+            }
+        }
+        
         .content-wrapper::-webkit-scrollbar {
             width: 8px;
         }
@@ -557,27 +592,444 @@
             z-index: 1000;
         }
 
-        @media (max-width: 768px) {
+        /* Tablet Styles (768px - 1024px) */
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .sidebar {
+                width: 220px;
+            }
+            
+            .main-content {
+                margin-left: 220px;
+                width: calc(100% - 220px);
+            }
+            
+            .main-content.sidebar-collapsed {
+                margin-left: var(--sidebar-collapsed-width);
+                width: calc(100% - var(--sidebar-collapsed-width));
+            }
+            
+            .container-fluid {
+                padding: 1rem;
+            }
+            
+            .card-body {
+                padding: 1rem;
+            }
+            
+            .table {
+                font-size: 0.9rem;
+            }
+            
+            .table thead th {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.7rem;
+            }
+            
+            .table tbody td {
+                padding: 0.75rem 0.5rem;
+            }
+            
+            .btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.875rem;
+            }
+            
+            .page-header h1 {
+                font-size: 1.5rem;
+            }
+        }
+        
+        /* Mobile Styles (max-width: 767px) */
+        @media (max-width: 767px) {
+            :root {
+                --header-height: 60px;
+            }
+            
+            .navbar {
+                height: 60px;
+                padding: 0.5rem 1rem;
+            }
+            
+            .navbar-brand {
+                font-size: 1.1rem !important;
+            }
+            
+            .navbar-brand > div {
+                width: 32px !important;
+                height: 32px !important;
+                margin-right: 8px !important;
+            }
+            
             .sidebar {
                 transform: translateX(-100%);
+                width: 280px;
+                z-index: 1001;
             }
 
             .sidebar.show {
                 transform: translateX(0);
+                box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+            }
+            
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 1000;
+            }
+            
+            .sidebar.show + .sidebar-overlay,
+            .sidebar-overlay.show {
+                display: block;
             }
 
             .main-content {
-                margin-left: 0;
-                margin-top: 0;
+                margin-left: 0 !important;
+                margin-top: 60px !important;
+                width: 100% !important;
+                padding: 1rem !important;
             }
 
             .main-content.sidebar-collapsed {
-                margin-left: 0;
+                margin-left: 0 !important;
+                width: 100% !important;
             }
             
             .content-wrapper {
                 max-height: none;
                 overflow-y: visible;
+            }
+            
+            .container-fluid {
+                padding: 0.5rem;
+            }
+            
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 1rem;
+            }
+            
+            .page-header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .page-header .btn {
+                width: 100%;
+            }
+            
+            .card {
+                border-radius: 12px;
+                margin-bottom: 1rem;
+            }
+            
+            .card-header {
+                padding: 1rem;
+            }
+            
+            .card-body {
+                padding: 1rem;
+            }
+            
+            .table-responsive {
+                font-size: 0.85rem;
+            }
+            
+            .table thead th {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.65rem;
+            }
+            
+            .table tbody td {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.85rem;
+            }
+            
+            .btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.875rem;
+            }
+            
+            .btn-sm {
+                padding: 0.25rem 0.5rem;
+                font-size: 0.75rem;
+            }
+            
+            .badge {
+                font-size: 0.7rem;
+                padding: 0.35em 0.6em;
+            }
+            
+            .form-control, .form-select {
+                font-size: 0.9rem;
+                padding: 0.625rem 0.75rem;
+            }
+            
+            .form-label {
+                font-size: 0.8rem;
+            }
+            
+            .modal-dialog {
+                margin: 0.5rem;
+            }
+            
+            .modal-content {
+                border-radius: 16px;
+            }
+            
+            .modal-header {
+                padding: 1rem 1.25rem;
+            }
+            
+            .modal-body {
+                padding: 1.25rem;
+            }
+            
+            .modal-footer {
+                padding: 1rem 1.25rem;
+            }
+            
+            .stat-card {
+                padding: 1rem;
+            }
+            
+            .stat-card h2 {
+                font-size: 1.75rem;
+            }
+            
+            .stat-card h3 {
+                font-size: 1.5rem;
+            }
+            
+            #filtersCard {
+                margin-bottom: 1rem;
+            }
+            
+            #filtersCard .card-body {
+                padding: 1rem;
+            }
+            
+            #filtersCard .row > div {
+                margin-bottom: 0.75rem;
+            }
+            
+            #paginationContainer {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: center;
+                text-align: center;
+            }
+            
+            .pagination {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .pagination .page-link {
+                padding: 0.375rem 0.5rem;
+                font-size: 0.8rem;
+            }
+            
+            /* Dashboard specific */
+            .row.g-4 {
+                --bs-gutter-y: 1rem;
+                --bs-gutter-x: 1rem;
+            }
+            
+            .row.g-4 > * {
+                padding-right: calc(var(--bs-gutter-x) * 0.5);
+                padding-left: calc(var(--bs-gutter-x) * 0.5);
+                margin-top: var(--bs-gutter-y);
+            }
+            
+            /* Order creation page */
+            .row > .col-lg-8,
+            .row > .col-lg-4 {
+                margin-bottom: 1rem;
+            }
+            
+            #orderDetailsCard,
+            #orderSummaryCard {
+                position: relative !important;
+                top: auto !important;
+                max-height: none !important;
+            }
+            
+            /* Item cards */
+            .item-card {
+                margin-bottom: 1rem;
+            }
+            
+            /* Tables - make horizontal scroll on mobile */
+            .table-responsive {
+                -webkit-overflow-scrolling: touch;
+                overflow-x: auto;
+                display: block;
+                width: 100%;
+            }
+            
+            .table {
+                width: 100%;
+                min-width: 600px;
+            }
+            
+            /* Action buttons - keep inline but smaller on mobile */
+            td .btn-sm {
+                padding: 0.25rem 0.5rem;
+                margin: 0.125rem;
+                font-size: 0.7rem;
+            }
+            
+            /* Stack buttons vertically in action column on very small screens */
+            @media (max-width: 400px) {
+                td .btn-sm {
+                    display: block;
+                    width: 100%;
+                    margin: 0.25rem 0;
+                }
+            }
+            
+            /* Navbar adjustments */
+            .navbar-brand span {
+                font-size: 1rem !important;
+            }
+            
+            .nav-link {
+                padding: 0.5rem 0.75rem;
+            }
+            
+            /* Dropdown adjustments */
+            .dropdown-menu {
+                width: 100%;
+                max-width: 200px;
+            }
+            
+            /* Card adjustments */
+            .card-header h5,
+            .card-header h6 {
+                font-size: 1rem;
+            }
+            
+            /* Form adjustments */
+            .input-group {
+                flex-wrap: wrap;
+            }
+            
+            .input-group .btn {
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+            
+            @media (min-width: 576px) {
+                .input-group .btn {
+                    width: auto;
+                    margin-top: 0;
+                }
+            }
+            
+            /* Stat card icons smaller on mobile */
+            .stat-card > div > div:last-child {
+                width: 50px !important;
+                height: 50px !important;
+            }
+            
+            .stat-card > div > div:last-child i {
+                font-size: 1.5rem !important;
+            }
+            
+            .stat-card h2 {
+                font-size: 1.75rem !important;
+            }
+            
+            .stat-card h3 {
+                font-size: 1.5rem !important;
+            }
+        }
+        
+        /* Medium devices (tablets in portrait, 576px - 767px) */
+        @media (min-width: 576px) and (max-width: 767px) {
+            .container-fluid {
+                padding: 1rem;
+            }
+            
+            .card-body {
+                padding: 1.25rem;
+            }
+            
+            .table {
+                font-size: 0.9rem;
+            }
+            
+            .btn {
+                padding: 0.5rem 1rem;
+            }
+        }
+        
+        /* Touch-friendly targets for mobile */
+        @media (max-width: 767px) {
+            .btn, .btn-sm {
+                min-height: 44px;
+                min-width: 44px;
+            }
+            
+            .sidebar-menu-link {
+                min-height: 48px;
+            }
+            
+            .pagination .page-link {
+                min-width: 44px;
+                min-height: 44px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+        
+        /* Extra small devices (max-width: 576px) */
+        @media (max-width: 576px) {
+            .container-fluid {
+                padding: 0.5rem;
+            }
+            
+            .card-body {
+                padding: 0.75rem;
+            }
+            
+            .page-header h1 {
+                font-size: 1.25rem;
+            }
+            
+            .btn {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.8rem;
+            }
+            
+            .table {
+                font-size: 0.8rem;
+            }
+            
+            .modal-dialog {
+                margin: 0.25rem;
+            }
+            
+            .stat-card h2 {
+                font-size: 1.5rem;
+            }
+            
+            .stat-card h3 {
+                font-size: 1.25rem;
+            }
+        }
+        
+        /* Large screens (min-width: 1200px) */
+        @media (min-width: 1200px) {
+            .container-fluid {
+                max-width: 1400px;
+                margin: 0 auto;
             }
         }
     </style>
@@ -749,6 +1201,21 @@
                 mobileToggleBtn.addEventListener('click', function() {
                     if (sidebar) {
                         sidebar.classList.toggle('show');
+                        const overlay = document.getElementById('sidebarOverlay');
+                        if (overlay) {
+                            overlay.classList.toggle('show');
+                        }
+                    }
+                });
+            }
+            
+            // Close sidebar when clicking overlay
+            const overlay = document.getElementById('sidebarOverlay');
+            if (overlay) {
+                overlay.addEventListener('click', function() {
+                    if (sidebar) {
+                        sidebar.classList.remove('show');
+                        overlay.classList.remove('show');
                     }
                 });
             }
@@ -764,6 +1231,21 @@
                 if (window.innerWidth <= 768 && sidebar && mobileToggleBtn) {
                     if (!sidebar.contains(e.target) && !mobileToggleBtn.contains(e.target) && sidebar.classList.contains('show')) {
                         sidebar.classList.remove('show');
+                        const overlay = document.getElementById('sidebarOverlay');
+                        if (overlay) {
+                            overlay.classList.remove('show');
+                        }
+                    }
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 768 && sidebar) {
+                    sidebar.classList.remove('show');
+                    const overlay = document.getElementById('sidebarOverlay');
+                    if (overlay) {
+                        overlay.classList.remove('show');
                     }
                 }
             });

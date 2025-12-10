@@ -61,6 +61,12 @@
             </div>
             <form id="inventoryForm">
                 <div class="modal-body">
+                    <div class="mb-3" id="inventoryShopSelectContainer" style="display: none;">
+                        <label for="inventoryShopSelect" class="form-label">Shop *</label>
+                        <select class="form-select" id="inventoryShopSelect" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label for="inventoryName" class="form-label">Name *</label>
                         <input type="text" class="form-control" id="inventoryName" name="name" required>
@@ -98,6 +104,12 @@
             <form id="editInventoryForm">
                 <input type="hidden" id="editInventoryId">
                 <div class="modal-body">
+                    <div class="mb-3" id="editInventoryShopSelectContainer" style="display: none;">
+                        <label class="form-label">Shop *</label>
+                        <select class="form-select" id="editInventoryShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">Name *</label>
                         <input type="text" class="form-control" id="editInventoryName" required>
@@ -159,8 +171,49 @@
 
 @push('scripts')
 <script>
+let isAdmin = false;
+let shops = [];
+let selectedShopId = null;
+
 waitForDependencies(function() {
-    loadInventory();
+    // Get user info to determine if admin
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load shops for admin
+                    loadShops();
+                    $('#inventoryShopSelectContainer').show();
+                    $('#inventoryShopSelect').attr('required', true);
+                } else {
+                    // Non-admin: use their shop_id
+                    selectedShopId = user?.shop_id || user?.shop?.id;
+                }
+                
+                loadInventory();
+            }
+        },
+        onError: function() {
+            // Fallback to blade user
+            const user = @json(auth()->user());
+            isAdmin = user && user.role && user.role.name === 'admin';
+            
+            if (isAdmin) {
+                loadShops();
+                $('#inventoryShopSelectContainer').show();
+                $('#inventoryShopSelect').prop('required', true);
+            } else {
+                selectedShopId = user?.shop_id || user?.shop?.id;
+            }
+            
+            loadInventory();
+        }
+    });
     
     $('#inventoryForm').on('submit', function(e) {
         e.preventDefault();
@@ -274,6 +327,8 @@ function editInventoryItem(id) {
         onSuccess: function(response) {
             if (response.success && response.data) {
                 const item = response.data;
+                // Load shop options and set current shop
+                loadInventoryShopOptions(item.shop_id);
                 $('#editInventoryId').val(item.id);
                 $('#editInventoryName').val(item.name);
                 $('#editInventoryUnit').val(item.unit);
@@ -284,15 +339,84 @@ function editInventoryItem(id) {
     });
 }
 
+function loadInventoryShopOptions(selectedShopId = null) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                $('#editInventoryShopId').html(html).prop('required', true);
+                                $('#editInventoryShopSelectContainer').show();
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#editInventoryShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
 function updateInventoryItem() {
     const itemId = $('#editInventoryId').val();
-    const shopId = getShopId();
     
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
-    
+    // Get shop_id - from selector if admin, otherwise from existing item
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editInventoryShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateInventoryItemWithShopId(itemId, shopId);
+                } else {
+                    // Get shop_id from existing item
+                    apiCall({
+                        url: `/api/inventory/${itemId}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateInventoryItemWithShopId(itemId, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateInventoryItemWithShopId(itemId, shopId) {
     const itemData = {
         name: $('#editInventoryName').val(),
         shop_id: shopId,
@@ -342,13 +466,55 @@ function submitStockAdjustment() {
     });
 }
 
+function loadShops() {
+    apiCall({
+        url: '/api/shops?per_page=1000&status=active',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                shops = response.data.data || [];
+                let html = '<option value="">Select Shop</option>';
+                shops.forEach(function(shop) {
+                    html += `<option value="${shop.id}">${shop.name}</option>`;
+                });
+                $('#inventoryShopSelect').html(html);
+            }
+        }
+    });
+}
+
 function createInventoryItem() {
-    const shopId = getShopId();
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get user info
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#inventoryShopSelect').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createInventoryItemWithShopId(shopId);
+            }
+        }
+    });
+}
+
+function createInventoryItemWithShopId(shopId) {
     
     const inventoryData = {
         name: $('#inventoryName').val(),

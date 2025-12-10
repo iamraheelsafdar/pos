@@ -30,6 +30,7 @@ class StoreOrderRequest extends FormRequest
             'customer_id' => 'nullable|uuid|exists:customers,id',
             'table_id' => 'nullable|uuid|exists:tables,id',
             'discount_id' => 'nullable|uuid|exists:discounts,id',
+            'flat_discount_amount' => 'nullable|numeric|min:0',
             'shift_id' => 'nullable|uuid|exists:shifts,id',
             'customer_name' => 'nullable|string|max:255',
             'customer_phone' => 'nullable|string|max:50',

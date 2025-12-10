@@ -170,7 +170,11 @@ class OrderService implements OrderServiceInterface
             }
 
             $discountAmount = 0;
-            if ($dto->discountId) {
+            // Priority: Flat discount overrides discount code
+            if ($dto->flatDiscountAmount && $dto->flatDiscountAmount > 0) {
+                // Apply flat discount (cannot exceed subtotal)
+                $discountAmount = min($dto->flatDiscountAmount, $subtotal);
+            } elseif ($dto->discountId) {
                 $discount = \App\Models\Discount::findOrFail($dto->discountId);
                 if ($discount->type === 'percentage') {
                     $discountAmount = ($subtotal * $discount->value) / 100;
@@ -178,7 +182,7 @@ class OrderService implements OrderServiceInterface
                         $discountAmount = min($discountAmount, $discount->max_discount);
                     }
                 } else {
-                    $discountAmount = $discount->value;
+                    $discountAmount = min($discount->value, $subtotal);
                 }
             }
 
@@ -265,7 +269,11 @@ class OrderService implements OrderServiceInterface
                 }
 
                 $discountAmount = 0;
-                if ($dto->discountId) {
+                // Priority: Flat discount overrides discount code
+                if ($dto->flatDiscountAmount && $dto->flatDiscountAmount > 0) {
+                    // Apply flat discount (cannot exceed subtotal)
+                    $discountAmount = min($dto->flatDiscountAmount, $subtotal);
+                } elseif ($dto->discountId) {
                     $discount = \App\Models\Discount::findOrFail($dto->discountId);
                     if ($discount->type === 'percentage') {
                         $discountAmount = ($subtotal * $discount->value) / 100;
@@ -273,7 +281,7 @@ class OrderService implements OrderServiceInterface
                             $discountAmount = min($discountAmount, $discount->max_discount);
                         }
                     } else {
-                        $discountAmount = $discount->value;
+                        $discountAmount = min($discount->value, $subtotal);
                     }
                 }
 

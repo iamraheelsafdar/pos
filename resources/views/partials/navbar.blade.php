@@ -19,10 +19,10 @@
             <ul class="navbar-nav ms-auto">
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" style="color: #1e293b; font-weight: 600;">
-                        <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 10px;">
+                        <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 10px; flex-shrink: 0;">
                             <i class="bi bi-person-fill text-white"></i>
                         </div>
-                        <span class="d-none d-md-inline">{{ auth()->user()->name }}</span>
+                        <span class="d-none d-sm-inline text-truncate" style="max-width: 150px;">{{ auth()->user()->name }}</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="border-radius: 12px; border: none; margin-top: 10px;">
                         <li>

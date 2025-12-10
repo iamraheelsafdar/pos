@@ -10,6 +10,7 @@ class OrderDTO
     public ?string $customerId;
     public ?string $tableId;
     public ?string $discountId;
+    public ?float $flatDiscountAmount;
     public ?string $shiftId;
     public ?string $customerName;
     public ?string $customerPhone;
@@ -39,6 +40,7 @@ class OrderDTO
         ?string $customerId = null,
         ?string $tableId = null,
         ?string $discountId = null,
+        ?float $flatDiscountAmount = null,
         ?string $shiftId = null,
         ?string $customerName = null,
         ?string $customerPhone = null,
@@ -52,6 +54,7 @@ class OrderDTO
         $this->customerId = $customerId;
         $this->tableId = $tableId;
         $this->discountId = $discountId;
+        $this->flatDiscountAmount = $flatDiscountAmount;
         $this->shiftId = $shiftId;
         $this->customerName = $customerName;
         $this->customerPhone = $customerPhone;
@@ -75,6 +78,7 @@ class OrderDTO
             $data['customer_id'] ?? null,
             $data['table_id'] ?? null,
             $data['discount_id'] ?? null,
+            isset($data['flat_discount_amount']) ? (float) $data['flat_discount_amount'] : null,
             $data['shift_id'] ?? null,
             $data['customer_name'] ?? null,
             $data['customer_phone'] ?? null,

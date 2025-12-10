@@ -38,6 +38,10 @@ class DiscountService implements DiscountServiceInterface
             $query->where('is_active', $filters['is_active']);
         }
 
+        if (isset($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
         if (isset($filters['search'])) {
             $query->where(function ($q) use ($filters) {
                 $q->where('code', 'like', '%' . $filters['search'] . '%')

@@ -67,6 +67,18 @@
             <form id="staffForm">
                 <input type="hidden" id="staffEditId">
                 <div class="modal-body">
+                    <div class="mb-3" id="addStaffShopSelectContainer" style="display: none;">
+                        <label for="addStaffShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="addStaffShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editStaffShopSelectContainer" style="display: none;">
+                        <label for="editStaffShopId" class="form-label">Shop *</label>
+                        <select class="form-select" id="editStaffShopId" name="shop_id">
+                            <option value="">Select Shop</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">Name *</label>
                         <input type="text" class="form-control" id="staffName" required>
@@ -120,6 +132,14 @@ waitForDependencies(function() {
         $('#staffEditId').val('');
         $('#addStaffModalLabel').text('New Staff');
         $('#staffSubmitBtn').text('Create Staff');
+    });
+    
+    // Show/hide shop selector when modal is shown
+    $('#addStaffModal').on('show.bs.modal', function() {
+        if (!$('#staffEditId').val()) {
+            // Only load for create mode
+            loadStaffShopOptions(null, true); // true = for add mode
+        }
     });
 });
 
@@ -227,6 +247,10 @@ function editStaff(id) {
                 $('#staffRole').val(member.role);
                 $('#staffSalaryType').val(member.salary_type);
                 $('#staffSalaryAmount').val(member.salary_amount);
+                
+                // Load shop options and set current shop
+                loadStaffShopOptions(member.shop_id, false);
+                
                 $('#addStaffModalLabel').text('Edit Staff');
                 $('#staffSubmitBtn').text('Update Staff');
                 $('#addStaffModal').modal('show');
@@ -253,13 +277,79 @@ function deleteStaff(id) {
 }
 
 function createStaff() {
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
-    
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get user info
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    // For admin, get from shop selector or filter
+                    shopId = $('#addStaffShopId').val() || currentFilters?.shop_id;
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                } else {
+                    shopId = user?.shop_id || user?.shop?.id;
+                    if (!shopId) {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                        return;
+                    }
+                }
+                
+                createStaffWithShopId(shopId);
+            }
+        }
+    });
+}
+
+function loadStaffShopOptions(selectedShopId = null, isAddMode = false) {
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Load all shops for admin
+                    apiCall({
+                        url: '/api/shops?per_page=1000&status=active',
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                let html = '<option value="">Select Shop</option>';
+                                response.data.data.forEach(function(shop) {
+                                    const selected = shop.id === selectedShopId ? 'selected' : '';
+                                    html += `<option value="${shop.id}" ${selected}>${shop.name}</option>`;
+                                });
+                                if (isAddMode) {
+                                    $('#addStaffShopId').html(html).prop('required', true);
+                                    $('#addStaffShopSelectContainer').show();
+                                } else {
+                                    $('#editStaffShopId').html(html).prop('required', true);
+                                    $('#editStaffShopSelectContainer').show();
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    // Non-admin: hide shop selector
+                    $('#addStaffShopSelectContainer').hide();
+                    $('#editStaffShopSelectContainer').hide();
+                }
+            }
+        }
+    });
+}
+
+function createStaffWithShopId(shopId) {
     
     const staffData = {
         shop_id: shopId,
@@ -286,13 +376,47 @@ function createStaff() {
 
 function updateStaff() {
     const staffId = $('#staffEditId').val();
-    const user = @json(auth()->user());
-    const shopId = user.shop_id;
     
-    if (!shopId) {
-        Toast.error('Shop ID is missing. Please contact administrator.');
-        return;
-    }
+    // Get shop_id - from selector if admin, otherwise from existing staff
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                const isAdmin = user && user.role && user.role.name === 'admin';
+                let shopId = null;
+                
+                if (isAdmin) {
+                    shopId = $('#editStaffShopId').val();
+                    if (!shopId) {
+                        Toast.error('Please select a shop');
+                        return;
+                    }
+                    updateStaffWithShopId(staffId, shopId);
+                } else {
+                    // Get shop_id from existing staff
+                    apiCall({
+                        url: `/api/staff/${staffId}`,
+                        method: 'GET',
+                        onSuccess: function(response) {
+                            if (response.success && response.data) {
+                                shopId = response.data.shop_id;
+                                if (!shopId) {
+                                    Toast.error('Shop ID is missing. Please contact administrator.');
+                                    return;
+                                }
+                                updateStaffWithShopId(staffId, shopId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+}
+
+function updateStaffWithShopId(staffId, shopId) {
     
     const staffData = {
         shop_id: shopId,

@@ -31,7 +31,7 @@ class DiscountController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['shop_id', 'is_active', 'search', 'per_page']);
+        $filters = $request->only(['shop_id', 'is_active', 'type', 'search', 'per_page']);
 
         // If searching by code, also search by code field
         if (isset($filters['search'])) {

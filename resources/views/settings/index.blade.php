@@ -13,6 +13,19 @@
 
     <div class="row">
         <div class="col-lg-10">
+            <!-- Shop Selector for Admin -->
+            <div class="card border-0 shadow-sm mb-4" id="shopSelectorCard" style="display: none;">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Select Shop</strong></label>
+                        <select class="form-select" id="shopSelector" required>
+                            <option value="">Select a shop to manage settings</option>
+                        </select>
+                        <small class="text-muted">Choose which shop's settings you want to view/edit</small>
+                    </div>
+                </div>
+            </div>
+
             <form id="settingsForm">
                 <!-- Tax Settings -->
                 <div class="card border-0 shadow-sm mb-4">
@@ -66,52 +79,44 @@
                     </div>
                 </div>
 
-                <!-- Shop Information -->
-                <div class="card border-0 shadow-sm mb-4">
+                <!-- Shop Information (Read-only) -->
+                <div class="card border-0 shadow-sm mb-4" id="shopInfoCard" style="display: none;">
                     <div class="card-header bg-white">
-                        <h5 class="mb-0"><i class="bi bi-shop me-2"></i>Shop Information (for Receipts)</h5>
+                        <h5 class="mb-0"><i class="bi bi-shop me-2"></i>Shop Information</h5>
+                        <small class="text-muted">These details are taken from the shop information and will appear on receipts</small>
                     </div>
                     <div class="card-body">
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Shop Name</label>
-                                <input type="text" class="form-control" id="shopName" placeholder="Your Shop Name">
-                            </div>
-                            <div class="col-12 mb-3">
-                                <label class="form-label">Shop Addresses</label>
-                                <div id="addressesContainer">
-                                    <div class="input-group mb-2">
-                                        <input type="text" class="form-control address-input" placeholder="Enter address">
-                                        <button type="button" class="btn btn-outline-danger" onclick="removeAddress(this)" style="display: none;">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addAddress()">
-                                    <i class="bi bi-plus-circle me-1"></i>Add Another Address
-                                </button>
-                            </div>
-                            <div class="col-12 mb-3">
-                                <label class="form-label">Shop Phone Numbers</label>
-                                <div id="phonesContainer">
-                                    <div class="input-group mb-2">
-                                        <input type="text" class="form-control phone-input" placeholder="Enter phone number">
-                                        <button type="button" class="btn btn-outline-danger" onclick="removePhone(this)" style="display: none;">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addPhone()">
-                                    <i class="bi bi-plus-circle me-1"></i>Add Another Phone
-                                </button>
+                                <label class="form-label text-muted small">Shop Name</label>
+                                <div class="form-control-plaintext fw-bold" id="displayShopName">-</div>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Shop Email</label>
-                                <input type="email" class="form-control" id="shopEmail" placeholder="shop@example.com">
+                                <label class="form-label text-muted small">Phone</label>
+                                <div class="form-control-plaintext" id="displayShopPhone">-</div>
                             </div>
                             <div class="col-12 mb-3">
+                                <label class="form-label text-muted small">Address</label>
+                                <div class="form-control-plaintext" id="displayShopAddress">-</div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <small>To update shop information, please go to <a href="/dashboard/shops" class="alert-link">Shops Management</a></small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Receipt Settings -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Receipt Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-12 mb-3">
                                 <label class="form-label">Receipt Footer Message</label>
-                                <textarea class="form-control" id="receiptFooterMessage" rows="2" placeholder="e.g., **SAVE PAPER SAVE NATURE !!**"></textarea>
+                                <textarea class="form-control" id="receiptFooterMessage" rows="3" placeholder="e.g., **SAVE PAPER SAVE NATURE !!**"></textarea>
                                 <small class="text-muted">This message will appear at the bottom of receipts</small>
                             </div>
                         </div>
@@ -130,8 +135,88 @@
 
 @push('scripts')
 <script>
+let currentShopId = null;
+let isAdmin = false;
+let shops = [];
+
 waitForDependencies(function() {
-    loadSettings();
+    // Get user info to determine if admin
+    apiCall({
+        url: '/api/auth/me',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                const user = response.data;
+                isAdmin = user && user.role && user.role.name === 'admin';
+                
+                if (isAdmin) {
+                    // Show shop selector and load shops
+                    $('#shopSelectorCard').show();
+                    // Disable form fields until shop is selected
+                    $('#settingsForm input, #settingsForm select, #settingsForm textarea, #settingsForm button').prop('disabled', true);
+                    loadShops();
+                    
+                    // Listen for shop selection changes
+                    $('#shopSelector').on('change', function() {
+                        currentShopId = $(this).val();
+                        if (currentShopId) {
+                            loadSettings(currentShopId);
+                            // Enable form fields when shop is selected
+                            $('#settingsForm input, #settingsForm select, #settingsForm textarea, #settingsForm button').prop('disabled', false);
+                        } else {
+                            // Clear form if no shop selected
+                            $('#settingsForm')[0].reset();
+                            $('#settingsForm input, #settingsForm select, #settingsForm textarea, #settingsForm button').prop('disabled', true);
+                            $('#shopInfoCard').hide();
+                        }
+                    });
+                } else {
+                    // Non-admin: use their shop_id
+                    currentShopId = user?.shop_id || user?.shop?.id;
+                    if (currentShopId) {
+                        // Load shop details for non-admin
+                        loadShopDetails(currentShopId);
+                        loadSettings(currentShopId);
+                    } else {
+                        Toast.error('Shop ID is missing. Please contact administrator.');
+                    }
+                }
+            }
+        },
+        onError: function() {
+            // Fallback to blade user
+            const user = @json(auth()->user());
+            isAdmin = user && user.role && user.role.name === 'admin';
+            
+            if (isAdmin) {
+                $('#shopSelectorCard').show();
+                // Disable form fields until shop is selected
+                $('#settingsForm input, #settingsForm select, #settingsForm textarea, #settingsForm button').prop('disabled', true);
+                loadShops();
+                $('#shopSelector').on('change', function() {
+                    currentShopId = $(this).val();
+                    if (currentShopId) {
+                        loadSettings(currentShopId);
+                        // Enable form fields when shop is selected
+                        $('#settingsForm input, #settingsForm select, #settingsForm textarea, #settingsForm button').prop('disabled', false);
+                    } else {
+                        $('#settingsForm')[0].reset();
+                        $('#settingsForm input, #settingsForm select, #settingsForm textarea, #settingsForm button').prop('disabled', true);
+                        $('#shopInfoCard').hide();
+                    }
+                });
+            } else {
+                currentShopId = user?.shop_id || user?.shop?.id;
+                if (currentShopId) {
+                    // Load shop details for non-admin
+                    loadShopDetails(currentShopId);
+                    loadSettings(currentShopId);
+                } else {
+                    Toast.error('Shop ID is missing. Please contact administrator.');
+                }
+            }
+        }
+    });
     
     $('#settingsForm').on('submit', function(e) {
         e.preventDefault();
@@ -139,13 +224,68 @@ waitForDependencies(function() {
     });
 });
 
-function loadSettings() {
-    const shopId = getShopId();
+function loadShops() {
+    apiCall({
+        url: '/api/shops?per_page=1000&status=active',
+        method: 'GET',
+        onSuccess: function(response) {
+            if (response.success && response.data) {
+                shops = response.data.data || [];
+                let html = '<option value="">Select a shop to manage settings</option>';
+                shops.forEach(function(shop) {
+                    html += `<option value="${shop.id}">${shop.name}</option>`;
+                });
+                $('#shopSelector').html(html);
+            }
+        }
+    });
+}
+
+function loadShopDetails(shopId) {
+    if (!shopId) return;
+    
+    // Find shop from loaded shops array
+    const shop = shops.find(s => s.id === shopId);
+    if (shop) {
+        // Display shop information
+        $('#displayShopName').text(shop.name || '-');
+        $('#displayShopPhone').text(shop.phone || '-');
+        $('#displayShopAddress').text(shop.address || '-');
+        $('#shopInfoCard').show();
+    } else {
+        // If shop not in array, fetch it
+        apiCall({
+            url: `/api/shops/${shopId}`,
+            method: 'GET',
+            onSuccess: function(response) {
+                if (response.success && response.data) {
+                    const shop = response.data;
+                    $('#displayShopName').text(shop.name || '-');
+                    $('#displayShopPhone').text(shop.phone || '-');
+                    $('#displayShopAddress').text(shop.address || '-');
+                    $('#shopInfoCard').show();
+                }
+            }
+        });
+    }
+}
+
+function loadSettings(shopId) {
+    if (!shopId) {
+        shopId = currentShopId;
+    }
+    
     if (!shopId) {
         Toast.error('Shop ID is missing');
         return;
     }
     
+    currentShopId = shopId;
+    
+    // Load shop details first
+    loadShopDetails(shopId);
+    
+    // Then load settings
     apiCall({
         url: `/api/shop-settings?shop_id=${shopId}`,
         method: 'GET',
@@ -160,31 +300,6 @@ function loadSettings() {
                 $('#currency').val(currency);
                 // Update global currency
                 globalCurrency = currency;
-                $('#shopName').val(settings.shop_name || '');
-                
-                // Load addresses (support both old and new format)
-                const addresses = settings.shop_addresses || (settings.shop_address ? [settings.shop_address] : []);
-                $('#addressesContainer').empty();
-                if (addresses.length === 0) {
-                    addAddress();
-                } else {
-                    addresses.forEach(function(addr) {
-                        addAddress(addr);
-                    });
-                }
-                
-                // Load phones (support both old and new format)
-                const phones = settings.shop_phones || (settings.shop_phone ? [settings.shop_phone] : []);
-                $('#phonesContainer').empty();
-                if (phones.length === 0) {
-                    addPhone();
-                } else {
-                    phones.forEach(function(phone) {
-                        addPhone(phone);
-                    });
-                }
-                
-                $('#shopEmail').val(settings.shop_email || '');
                 $('#receiptFooterMessage').val(settings.receipt_footer_message || '');
             } else {
                 // Use defaults if no settings exist
@@ -195,29 +310,11 @@ function loadSettings() {
 }
 
 function saveSettings() {
-    const shopId = getShopId();
+    const shopId = currentShopId;
     if (!shopId) {
-        Toast.error('Shop ID is missing');
+        Toast.error('Please select a shop first');
         return;
     }
-    
-    // Collect addresses
-    const addresses = [];
-    $('#addressesContainer .address-input').each(function() {
-        const val = $(this).val()?.trim();
-        if (val) {
-            addresses.push(val);
-        }
-    });
-    
-    // Collect phones
-    const phones = [];
-    $('#phonesContainer .phone-input').each(function() {
-        const val = $(this).val()?.trim();
-        if (val) {
-            phones.push(val);
-        }
-    });
     
     const data = {
         shop_id: shopId,
@@ -226,10 +323,6 @@ function saveSettings() {
         tax_rate_card: parseFloat($('#taxRateCard').val()) || 0,
         tax_rate_wallet: parseFloat($('#taxRateWallet').val()) || 0,
         currency: $('#currency').val() || '₹',
-        shop_name: $('#shopName').val() || null,
-        shop_addresses: addresses.length > 0 ? addresses : null,
-        shop_phones: phones.length > 0 ? phones : null,
-        shop_email: $('#shopEmail').val() || null,
         receipt_footer_message: $('#receiptFooterMessage').val() || null,
     };
     
@@ -250,50 +343,6 @@ function saveSettings() {
     });
 }
 
-function addAddress(value = '') {
-    const container = $('#addressesContainer');
-    const count = container.find('.address-input').length;
-    const html = `
-        <div class="input-group mb-2">
-            <input type="text" class="form-control address-input" placeholder="Enter address" value="${value}">
-            <button type="button" class="btn btn-outline-danger" onclick="removeAddress(this)" ${count === 0 ? 'style="display: none;"' : ''}>
-                <i class="bi bi-trash"></i>
-            </button>
-        </div>
-    `;
-    container.append(html);
-    updateRemoveButtons('#addressesContainer');
-}
-
-function removeAddress(btn) {
-    $(btn).closest('.input-group').remove();
-    updateRemoveButtons('#addressesContainer');
-}
-
-function addPhone(value = '') {
-    const container = $('#phonesContainer');
-    const count = container.find('.phone-input').length;
-    const html = `
-        <div class="input-group mb-2">
-            <input type="text" class="form-control phone-input" placeholder="Enter phone number" value="${value}">
-            <button type="button" class="btn btn-outline-danger" onclick="removePhone(this)" ${count === 0 ? 'style="display: none;"' : ''}>
-                <i class="bi bi-trash"></i>
-            </button>
-        </div>
-    `;
-    container.append(html);
-    updateRemoveButtons('#phonesContainer');
-}
-
-function removePhone(btn) {
-    $(btn).closest('.input-group').remove();
-    updateRemoveButtons('#phonesContainer');
-}
-
-function updateRemoveButtons(container) {
-    const count = $(container).find('.address-input, .phone-input').length;
-    $(container).find('.btn-outline-danger').toggle(count > 1);
-}
 </script>
 @endpush
 @endsection

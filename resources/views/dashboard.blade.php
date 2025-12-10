@@ -18,8 +18,8 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="row g-4 mb-4">
-        <div class="col-xl-3 col-md-6">
+    <div class="row g-3 g-md-4 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="stat-card primary h-100">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="flex-grow-1">
@@ -37,12 +37,12 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-md-6">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="stat-card success h-100">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="flex-grow-1">
                         <h6 class="text-muted text-uppercase small mb-3" style="font-weight: 700; letter-spacing: 1px;">Today's Revenue</h6>
-                        <h2 class="mb-2 fw-bold" id="today-revenue" style="font-size: 2.5rem; color: #11998e;">₹0.00</h2>
+                        <h2 class="mb-2 fw-bold" id="today-revenue" style="font-size: 2.5rem; color: #11998e;">0.00</h2>
                         <small class="text-muted">
                             <i class="bi bi-arrow-up text-success"></i>
                             <span id="today-revenue-change" class="text-success fw-bold">+0%</span> from yesterday
@@ -55,12 +55,12 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-md-6">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="stat-card info h-100">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="flex-grow-1">
                         <h6 class="text-muted text-uppercase small mb-3" style="font-weight: 700; letter-spacing: 1px;">This Month</h6>
-                        <h2 class="mb-2 fw-bold" id="month-revenue" style="font-size: 2.5rem; color: #4facfe;">₹0.00</h2>
+                        <h2 class="mb-2 fw-bold" id="month-revenue" style="font-size: 2.5rem; color: #4facfe;">0.00</h2>
                         <small class="text-muted">
                             <span id="month-orders" class="text-muted fw-bold">0 orders</span>
                         </small>
@@ -72,7 +72,7 @@
             </div>
         </div>
 
-        <div class="col-xl-3 col-md-6">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="stat-card warning h-100">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="flex-grow-1">
@@ -91,7 +91,7 @@
     <!-- Charts and Tables Row -->
     <div class="row g-3 mb-4">
         <!-- Recent Orders -->
-        <div class="col-xl-8">
+        <div class="col-12 col-xl-8">
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white border-0 py-3">
                     <div class="d-flex justify-content-between align-items-center">
@@ -129,7 +129,7 @@
         </div>
 
         <!-- Top Items -->
-        <div class="col-xl-4">
+        <div class="col-12 col-xl-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white border-0 py-3">
                     <h5 class="mb-0 fw-bold">
@@ -151,7 +151,7 @@
     <!-- Additional Stats Row -->
     <div class="row g-3">
         <!-- Customers -->
-        <div class="col-xl-4 col-md-6">
+        <div class="col-12 col-sm-6 col-xl-4">
             <div class="stat-card primary h-100">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -166,12 +166,12 @@
         </div>
 
         <!-- This Year -->
-        <div class="col-xl-4 col-md-6">
+        <div class="col-12 col-sm-6 col-xl-4">
             <div class="stat-card success h-100">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="text-muted text-uppercase small mb-2" style="font-weight: 700; letter-spacing: 1px;">This Year</h6>
-                        <h3 class="mb-0 fw-bold" id="year-revenue" style="font-size: 2rem; color: #11998e;">₹0.00</h3>
+                        <h3 class="mb-0 fw-bold" id="year-revenue" style="font-size: 2rem; color: #11998e;">0.00</h3>
                     </div>
                     <div style="width: 60px; height: 60px; background: linear-gradient(135deg, rgba(17, 153, 142, 0.1) 0%, rgba(56, 239, 125, 0.1) 100%); border-radius: 14px; display: flex; align-items: center; justify-content: center;">
                         <i class="bi bi-graph-up" style="font-size: 1.75rem; color: #11998e;"></i>
@@ -181,7 +181,7 @@
         </div>
 
         <!-- Active Shifts -->
-        <div class="col-xl-4 col-md-6">
+        <div class="col-12 col-sm-6 col-xl-4">
             <div class="stat-card info h-100">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
